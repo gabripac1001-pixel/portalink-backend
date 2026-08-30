@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink</title>
+    <link rel="stylesheet" href="index.css">
+</head>
+
+<body>
+    <div class="loader">
+        <img src="portalink_logo_gif.gif" alt="Cargando...">
+    </div>
+    <div class="container">
+
+        <div class="left">
+            <!-- Column left -->
+            <img src="portalink_logo.png" alt="Portalink Logo" class="logo">
+
+            <img src="portalink1.png" alt="Portalink reference 1" class="slide img1 active">
+            <img src="portalink2.png" alt="Portalink reference 2" class="slide img2">
+            <img src="portalink3.png" alt="Portalink reference 3" class="slide img3">
+            <img src="portalink4.png" alt="Portalink reference 4" class="slide img4">
+
+        </div>
+
+        <div class="right">
+            <!-- Column right -->
+            <div class="form">
+                <!--Login Form-->
+                <form id="loginForm">
+                    <h2 class="form-title">Inicia Sesión para disfrutar Portalink.</h2>
+
+                    <p id="aviso" class="aviso" hidden></p>
+
+                    <input class="form-input" id="IDCardCode" type="text"
+                        placeholder="ingresa tu codigo de estudiante" required>
+
+                    <p></p>
+
+                    <input class="form-input" id="Password" type="password"
+                        placeholder="ingresa tu contraseña" required>
+
+                    <p id="loginError" class="form-error" hidden></p>
+
+                    <button class="login-button" type="submit" disabled>Iniciar Sesión</button>
+
+                    <button class="forgot-password" type="button">¿Olvidaste tu contraseña?</button>
+
+                    <button class="register-button" type="button"
+                        onclick="window.location.href='newAccount.html'">
+                        Registrate
+                    </button>
+
+                </form>
+
+                <h3 class="copyright">© 2026 Portalink. Todos los derechos reservados.</h3>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script src="api.js"></script>
+
+    <script>
+        // --- Pantalla de carga ---
+        if (sessionStorage.getItem("skipLoader")) {
+            document.querySelector(".loader").style.display = "none";
+            sessionStorage.removeItem("skipLoader");
+        } else {
+            window.addEventListener("load", function () {
+                setTimeout(function () {
+                    document.querySelector(".loader").classList.add("hidden");
+                }, 2000);
+            });
+        }
+    </script>
+
+    <script>
+        // --- Carrusel de imagenes ---
+        const slides = document.querySelectorAll(".slide");
+        let current = 0;
+        setInterval(() => {
+            slides[current].classList.remove("active");
+            current = (current + 1) % slides.length;
+            slides[current].classList.add("active");
+        }, 5000);
+    </script>
+
+    <script>
+        // --- Logica del formulario de inicio de sesion ---
+        const code = document.querySelector("#IDCardCode");
+        const password = document.querySelector("#Password");
+        const button = document.querySelector(".login-button");
+        const form = document.querySelector("#loginForm");
+        const loginError = document.querySelector("#loginError");
+        const aviso = document.querySelector("#aviso");
+
+        // Si venimos del registro, mostramos un aviso.
+        if (new URLSearchParams(window.location.search).get("registrado") === "1") {
+            aviso.textContent = "Cuenta creada. Ahora inicia sesión.";
+            aviso.hidden = false;
+        }
+
+        // Si ya hay una sesion activa, vamos directo al panel que corresponda.
+        if (obtenerToken()) {
+            irAPanelSegunRol();
+        }
+
+        function checkInputs() {
+            button.disabled = code.value.trim() === "" || password.value.trim() === "";
+        }
+        code.addEventListener("input", checkInputs);
+        password.addEventListener("input", checkInputs);
+
+        form.addEventListener("submit", async function (evento) {
+            evento.preventDefault();
+            loginError.hidden = true;
+            button.disabled = true;
+            button.textContent = "Ingresando...";
+            try {
+                await iniciarSesion(code.value.trim(), password.value);
+                irAPanelSegunRol();
+            } catch (error) {
+                loginError.textContent = error.message;
+                loginError.hidden = false;
+                button.disabled = false;
+                button.textContent = "Iniciar Sesión";
+            }
+        });
+    </script>
+
+</body>
+
+</html>

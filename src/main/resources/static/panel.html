@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Mi panel</title>
+    <link rel="stylesheet" href="panel.css">
+</head>
+
+<body>
+
+    <header class="panel-header">
+        <img src="portalink_logo.png" alt="Portalink" class="panel-logo">
+        <button id="btnSalir" class="salir-button" type="button">Cerrar sesión</button>
+    </header>
+
+    <main class="panel-main">
+
+        <div class="panel-card">
+            <h1 id="saludo" class="panel-saludo">Cargando tu información...</h1>
+            <p class="panel-texto">
+                Has iniciado sesión correctamente. Este es tu panel de estudiante en Portalink.
+            </p>
+
+            <ul class="panel-datos">
+                <li><span>Código:</span> <b id="dato-codigo">—</b></li>
+                <li><span>Grado:</span> <b id="dato-grado">—</b></li>
+                <li><span>Teléfono:</span> <b id="dato-telefono">—</b></li>
+                <li><span>Fecha de nacimiento:</span> <b id="dato-fecha">—</b></li>
+                <li><span>Rol:</span> <b id="dato-rol">—</b></li>
+            </ul>
+        </div>
+
+        <div class="panel-card">
+            <h2 class="panel-subtitulo">Solicitar una cita</h2>
+            <p class="panel-texto">
+                Elige un día (lunes a viernes) y una hora disponible. Cada cita dura 30 minutos.
+            </p>
+
+            <label class="campo-label" for="fechaCita">Fecha</label>
+            <input class="campo-input" type="date" id="fechaCita">
+
+            <label class="campo-label" for="horaCita">Hora disponible</label>
+            <select class="campo-input" id="horaCita" disabled>
+                <option value="">Primero elige una fecha</option>
+            </select>
+
+            <label class="campo-label" for="motivoCita">Motivo (opcional)</label>
+            <textarea class="campo-input" id="motivoCita" rows="3"
+                placeholder="Cuéntale brevemente al orientador de qué quieres hablar"></textarea>
+
+            <p id="citaMensaje" class="cita-mensaje" hidden></p>
+
+            <button id="btnSolicitar" class="accion-button" type="button" disabled>
+                Solicitar cita
+            </button>
+        </div>
+
+        <div class="panel-card">
+            <h2 class="panel-subtitulo">Mis citas</h2>
+            <p id="sinCitas" class="panel-texto" hidden>Todavía no has solicitado ninguna cita.</p>
+            <ul id="listaCitas" class="citas-lista"></ul>
+        </div>
+
+        <div class="panel-card">
+            <h2 class="panel-subtitulo">Mis cuestionarios</h2>
+            <p id="sinCuestionarios" class="panel-texto" hidden>
+                El orientador todavía no te ha asignado cuestionarios.
+            </p>
+            <ul id="listaCuestionarios" class="citas-lista"></ul>
+        </div>
+
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        // --- Proteccion de la pagina ---
+        if (!obtenerToken()) {
+            window.location.href = "index.html";
+        }
+        if (rolActual() === "PSICOLOGO") {
+            window.location.href = "psicologo.html";
+        }
+
+        const btnSalir = document.querySelector("#btnSalir");
+        btnSalir.addEventListener("click", function () {
+            cerrarSesion();
+            window.location.href = "index.html";
+        });
+
+        // --- Perfil ---
+        (async function cargarPerfil() {
+            try {
+                const perfil = await miPerfil();
+                document.querySelector("#saludo").textContent = "Bienvenido/a, " + perfil.nombreCompleto;
+                document.querySelector("#dato-codigo").textContent = perfil.codigo ?? "—";
+                document.querySelector("#dato-grado").textContent = perfil.grado ?? "—";
+                document.querySelector("#dato-telefono").textContent = perfil.telefono ?? "—";
+                document.querySelector("#dato-fecha").textContent = perfil.fechaNacimiento ?? "—";
+                document.querySelector("#dato-rol").textContent = perfil.rol ?? "—";
+            } catch (error) {
+                cerrarSesion();
+                window.location.href = "index.html";
+            }
+        })();
+
+        // --- Solicitar cita ---
+        const fechaCita = document.querySelector("#fechaCita");
+        const horaCita = document.querySelector("#horaCita");
+        const motivoCita = document.querySelector("#motivoCita");
+        const btnSolicitar = document.querySelector("#btnSolicitar");
+        const citaMensaje = document.querySelector("#citaMensaje");
+
+        // La fecha minima es hoy.
+        fechaCita.min = new Date().toISOString().slice(0, 10);
+
+        function mostrarMensaje(texto, tipo) {
+            citaMensaje.textContent = texto;
+            citaMensaje.className = "cita-mensaje " + (tipo === "ok" ? "cita-ok" : "cita-error");
+            citaMensaje.hidden = false;
+        }
+
+        async function cargarHoras() {
+            citaMensaje.hidden = true;
+            horaCita.innerHTML = "";
+            btnSolicitar.disabled = true;
+
+            const fecha = fechaCita.value;
+            if (!fecha) {
+                horaCita.disabled = true;
+                horaCita.innerHTML = '<option value="">Primero elige una fecha</option>';
+                return;
+            }
+            horaCita.disabled = true;
+            horaCita.innerHTML = '<option value="">Cargando...</option>';
+            try {
+                const data = await consultarDisponibilidad(fecha);
+                if (!data.horasDisponibles.length) {
+                    horaCita.innerHTML = '<option value="">No hay horas disponibles ese día</option>';
+                    return;
+                }
+                horaCita.innerHTML = '<option value="">Elige una hora</option>' +
+                    data.horasDisponibles
+                        .map(h => '<option value="' + h + '">' + h.slice(0, 5) + '</option>')
+                        .join("");
+                horaCita.disabled = false;
+            } catch (error) {
+                horaCita.innerHTML = '<option value="">Error</option>';
+                mostrarMensaje(error.message, "error");
+            }
+        }
+
+        fechaCita.addEventListener("change", cargarHoras);
+        horaCita.addEventListener("change", function () {
+            btnSolicitar.disabled = horaCita.value === "";
+        });
+
+        btnSolicitar.addEventListener("click", async function () {
+            btnSolicitar.disabled = true;
+            btnSolicitar.textContent = "Enviando...";
+            try {
+                await solicitarCita(fechaCita.value, horaCita.value, motivoCita.value.trim());
+                mostrarMensaje("¡Cita solicitada! Espera a que el orientador la confirme.", "ok");
+                motivoCita.value = "";
+                await cargarHoras();
+                await cargarMisCitas();
+            } catch (error) {
+                mostrarMensaje(error.message, "error");
+            } finally {
+                btnSolicitar.textContent = "Solicitar cita";
+            }
+        });
+
+        // --- Mis citas ---
+        const listaCitas = document.querySelector("#listaCitas");
+        const sinCitas = document.querySelector("#sinCitas");
+
+        function etiquetaEstado(estado) {
+            const clases = {
+                SOLICITADA: "badge-solicitada",
+                ACEPTADA: "badge-aceptada",
+                CANCELADA: "badge-cancelada",
+                FINALIZADA: "badge-finalizada",
+                PENDIENTE: "badge-solicitada",
+                RESPONDIDO: "badge-aceptada",
+            };
+            return '<span class="badge ' + (clases[estado] || "") + '">' + estado + '</span>';
+        }
+
+        async function cargarMisCitas() {
+            try {
+                const citas = await misCitas();
+                listaCitas.innerHTML = "";
+                sinCitas.hidden = citas.length > 0;
+
+                for (const c of citas) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    li.innerHTML =
+                        '<div class="cita-info">' +
+                        '<b>' + c.fecha + ' · ' + c.hora.slice(0, 5) + '</b>' +
+                        etiquetaEstado(c.estado) +
+                        (c.motivo ? '<p class="cita-motivo">' + c.motivo + '</p>' : '') +
+                        '</div>';
+                    if (c.puedeCancelarEstudiante) {
+                        const btn = document.createElement("button");
+                        btn.className = "cancelar-button";
+                        btn.textContent = "Cancelar";
+                        btn.addEventListener("click", async function () {
+                            btn.disabled = true;
+                            try {
+                                await cancelarMiCita(c.id);
+                                await cargarMisCitas();
+                                await cargarHoras();
+                            } catch (error) {
+                                mostrarMensaje(error.message, "error");
+                                btn.disabled = false;
+                            }
+                        });
+                        li.appendChild(btn);
+                    }
+                    listaCitas.appendChild(li);
+                }
+            } catch (error) {
+                listaCitas.innerHTML = "";
+                sinCitas.hidden = false;
+                sinCitas.textContent = error.message;
+            }
+        }
+
+        cargarMisCitas();
+
+        // --- Mis cuestionarios ---
+        const listaCuestionarios = document.querySelector("#listaCuestionarios");
+        const sinCuestionarios = document.querySelector("#sinCuestionarios");
+
+        async function cargarMisCuestionarios() {
+            try {
+                const items = await misCuestionarios();
+                listaCuestionarios.innerHTML = "";
+                sinCuestionarios.hidden = items.length > 0;
+
+                for (const q of items) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    const respondido = q.estado === "RESPONDIDO";
+                    li.innerHTML =
+                        '<div class="cita-info">' +
+                        '<b>' + q.titulo + '</b>' +
+                        etiquetaEstado(q.estado) +
+                        (q.descripcion ? '<p class="cita-motivo">' + q.descripcion + '</p>' : '') +
+                        '</div>';
+                    const a = document.createElement("a");
+                    a.className = respondido ? "cancelar-button" : "accion-button-mini";
+                    a.textContent = respondido ? "Ver respuestas" : "Responder";
+                    a.href = "cuestionario.html?asignacion=" + q.asignacionId;
+                    li.appendChild(a);
+                    listaCuestionarios.appendChild(li);
+                }
+            } catch (error) {
+                listaCuestionarios.innerHTML = "";
+                sinCuestionarios.hidden = false;
+                sinCuestionarios.textContent = error.message;
+            }
+        }
+
+        cargarMisCuestionarios();
+    </script>
+
+</body>
+
+</html>

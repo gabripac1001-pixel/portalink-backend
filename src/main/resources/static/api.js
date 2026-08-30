@@ -1,0 +1,282 @@
+// ============================================================
+// api.js - funciones para hablar con el backend de Portalink.
+// Todas devuelven una promesa y lanzan un Error con un mensaje
+// legible cuando algo sale mal, para mostrarlo en pantalla.
+// ============================================================
+
+// El backend sirve el frontend, asi que la API esta en el mismo origen.
+const API_BASE = "";
+
+const TOKEN_KEY = "portalink_token";
+const NOMBRE_KEY = "portalink_nombre";
+const ROL_KEY = "portalink_rol";
+
+function guardarSesion(datos) {
+  localStorage.setItem(TOKEN_KEY, datos.token);
+  localStorage.setItem(NOMBRE_KEY, datos.nombre || "");
+  localStorage.setItem(ROL_KEY, datos.rol || "");
+}
+
+function cerrarSesion() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(NOMBRE_KEY);
+  localStorage.removeItem(ROL_KEY);
+}
+
+function obtenerToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function rolActual() {
+  return localStorage.getItem(ROL_KEY);
+}
+
+function nombreActual() {
+  return localStorage.getItem(NOMBRE_KEY);
+}
+
+// Encabezados con el token para las rutas protegidas.
+function authHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const token = obtenerToken();
+  if (token) {
+    h["Authorization"] = "Bearer " + token;
+  }
+  return h;
+}
+
+// Manda al usuario a la pagina que le corresponde segun su rol.
+function irAPanelSegunRol() {
+  if (rolActual() === "PSICOLOGO") {
+    window.location.href = "psicologo.html";
+  } else {
+    window.location.href = "panel.html";
+  }
+}
+
+async function leerError(respuesta, mensajePorDefecto) {
+  try {
+    const cuerpo = await respuesta.json();
+    return cuerpo.error || cuerpo.mensaje || mensajePorDefecto;
+  } catch (e) {
+    return mensajePorDefecto;
+  }
+}
+
+async function registrar(datos) {
+  const respuesta = await fetch(API_BASE + "/api/auth/registro", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(datos),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo crear la cuenta."));
+  }
+  return respuesta.json();
+}
+
+async function iniciarSesion(codigo, password) {
+  const respuesta = await fetch(API_BASE + "/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ codigo, password }),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo iniciar sesion."));
+  }
+  const datos = await respuesta.json();
+  guardarSesion(datos);
+  return datos;
+}
+
+async function miPerfil() {
+  const token = obtenerToken();
+  if (!token) {
+    throw new Error("No has iniciado sesion.");
+  }
+  const respuesta = await fetch(API_BASE + "/api/estudiantes/yo", {
+    headers: { Authorization: "Bearer " + token },
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "Tu sesion no es valida."));
+  }
+  return respuesta.json();
+}
+
+// ================== Citas (estudiante) ==================
+
+async function consultarDisponibilidad(fecha) {
+  const respuesta = await fetch(
+    API_BASE + "/api/citas/disponibilidad?fecha=" + encodeURIComponent(fecha),
+    { headers: authHeaders() }
+  );
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo consultar la disponibilidad."));
+  }
+  return respuesta.json(); // { fecha, horasDisponibles: [...] }
+}
+
+async function solicitarCita(fecha, hora, motivo) {
+  const respuesta = await fetch(API_BASE + "/api/citas", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ fecha, hora, motivo }),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo solicitar la cita."));
+  }
+  return respuesta.json();
+}
+
+async function misCitas() {
+  const respuesta = await fetch(API_BASE + "/api/citas/mias", { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar tus citas."));
+  }
+  return respuesta.json();
+}
+
+async function cancelarMiCita(id) {
+  const respuesta = await fetch(API_BASE + "/api/citas/" + id + "/cancelar", {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo cancelar la cita."));
+  }
+  return respuesta.json();
+}
+
+// ================== Citas (psicologo) ==================
+
+async function psicoListarCitas(estado) {
+  const url = estado
+    ? API_BASE + "/api/psicologo/citas?estado=" + encodeURIComponent(estado)
+    : API_BASE + "/api/psicologo/citas";
+  const respuesta = await fetch(url, { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar las citas."));
+  }
+  return respuesta.json();
+}
+
+async function psicoAccionCita(id, accion) {
+  // accion: "aceptar" | "cancelar" | "finalizar"
+  const respuesta = await fetch(API_BASE + "/api/psicologo/citas/" + id + "/" + accion, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo actualizar la cita."));
+  }
+  return respuesta.json();
+}
+
+// ================== Cuestionarios (estudiante) ==================
+
+async function misCuestionarios() {
+  const respuesta = await fetch(API_BASE + "/api/cuestionarios/mios", { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar tus cuestionarios."));
+  }
+  return respuesta.json();
+}
+
+async function cuestionarioParaResponder(asignacionId) {
+  const respuesta = await fetch(API_BASE + "/api/cuestionarios/mios/" + asignacionId, {
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo abrir el cuestionario."));
+  }
+  return respuesta.json();
+}
+
+async function responderCuestionario(asignacionId, respuestas) {
+  const respuesta = await fetch(
+    API_BASE + "/api/cuestionarios/mios/" + asignacionId + "/responder",
+    {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ respuestas }),
+    }
+  );
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron enviar las respuestas."));
+  }
+  return respuesta.json();
+}
+
+// ================== Cuestionarios (psicologo) ==================
+
+async function psicoListarEstudiantes() {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/estudiantes", { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo cargar la lista de estudiantes."));
+  }
+  return respuesta.json();
+}
+
+async function psicoCrearCuestionario(datos) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(datos),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo crear el cuestionario."));
+  }
+  return respuesta.json();
+}
+
+async function psicoListarCuestionarios() {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios", { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar los cuestionarios."));
+  }
+  return respuesta.json();
+}
+
+async function psicoDetalleCuestionario(id) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios/" + id, {
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo cargar el cuestionario."));
+  }
+  return respuesta.json();
+}
+
+async function psicoCambiarEstadoCuestionario(id, activar) {
+  const accion = activar ? "activar" : "desactivar";
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios/" + id + "/" + accion, {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo cambiar el estado."));
+  }
+  return respuesta.json();
+}
+
+async function psicoAsignarCuestionario(id, estudianteCodigos) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios/" + id + "/asignar", {
+    method: "POST",
+    headers: authHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ estudianteCodigos }),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo asignar el cuestionario."));
+  }
+  return respuesta.json();
+}
+
+async function psicoResultadosCuestionario(id) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/cuestionarios/" + id + "/resultados", {
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar los resultados."));
+  }
+  return respuesta.json();
+}

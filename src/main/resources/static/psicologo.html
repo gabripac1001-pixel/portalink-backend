@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Panel del orientador</title>
+    <link rel="stylesheet" href="psicologo.css">
+</head>
+
+<body>
+
+    <header class="panel-header">
+        <img src="portalink_logo.png" alt="Portalink" class="panel-logo">
+        <div class="header-right">
+            <span id="nombrePsico" class="nombre-psico"></span>
+            <button id="btnSalir" class="salir-button" type="button">Cerrar sesión</button>
+        </div>
+    </header>
+
+    <main class="panel-main">
+
+        <h1 class="panel-titulo">Panel del orientador</h1>
+
+        <div class="tabs">
+            <button class="tab-btn activo" data-tab="citas" type="button">Citas</button>
+            <button class="tab-btn" data-tab="cuestionarios" type="button">Cuestionarios</button>
+        </div>
+
+        <p id="mensaje" class="mensaje" hidden></p>
+
+        <!-- ================= CITAS ================= -->
+        <section id="seccionCitas">
+            <p class="panel-texto">Solicitudes de cita de los estudiantes y gestión de la agenda.</p>
+
+            <div class="filtros">
+                <button class="filtro-btn activo" data-estado="SOLICITADA" type="button">Solicitudes</button>
+                <button class="filtro-btn" data-estado="ACEPTADA" type="button">Aceptadas</button>
+                <button class="filtro-btn" data-estado="FINALIZADA" type="button">Finalizadas</button>
+                <button class="filtro-btn" data-estado="CANCELADA" type="button">Canceladas</button>
+                <button class="filtro-btn" data-estado="" type="button">Todas</button>
+            </div>
+
+            <p id="sinResultados" class="panel-texto" hidden>No hay citas en esta categoría.</p>
+            <ul id="listaCitas" class="citas-lista"></ul>
+        </section>
+
+        <!-- ============= CUESTIONARIOS ============= -->
+        <section id="seccionCuestionarios" hidden>
+            <p class="panel-texto">Crea cuestionarios, asígnalos a estudiantes y revisa sus respuestas.</p>
+
+            <a href="crear-cuestionario.html" class="crear-link">+ Crear cuestionario</a>
+
+            <p id="sinCuestionarios" class="panel-texto" hidden>Todavía no has creado cuestionarios.</p>
+            <ul id="listaCuestionarios" class="citas-lista"></ul>
+        </section>
+
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        // --- Proteccion de la pagina ---
+        if (!obtenerToken()) {
+            window.location.href = "index.html";
+        }
+        if (rolActual() !== "PSICOLOGO") {
+            window.location.href = "panel.html";
+        }
+
+        document.querySelector("#nombrePsico").textContent = nombreActual() || "";
+        document.querySelector("#btnSalir").addEventListener("click", function () {
+            cerrarSesion();
+            window.location.href = "index.html";
+        });
+
+        const mensaje = document.querySelector("#mensaje");
+        function mostrarMensaje(texto, tipo) {
+            mensaje.textContent = texto;
+            mensaje.className = "mensaje " + (tipo === "ok" ? "mensaje-ok" : "mensaje-error");
+            mensaje.hidden = false;
+            setTimeout(() => { mensaje.hidden = true; }, 4000);
+        }
+
+        function escapar(t) {
+            const d = document.createElement("div");
+            d.textContent = t == null ? "" : t;
+            return d.innerHTML;
+        }
+
+        function badge(estado) {
+            const clases = {
+                SOLICITADA: "badge-solicitada", ACEPTADA: "badge-aceptada",
+                CANCELADA: "badge-cancelada", FINALIZADA: "badge-finalizada",
+                PENDIENTE: "badge-solicitada", RESPONDIDO: "badge-aceptada",
+                ACTIVO: "badge-aceptada", INACTIVO: "badge-finalizada",
+            };
+            return '<span class="badge ' + (clases[estado] || "") + '">' + estado + '</span>';
+        }
+
+        function sesionInvalida(error) {
+            const m = String(error.message).toLowerCase();
+            return m.includes("sesion") || m.includes("token");
+        }
+
+        // --- Cambio de pestañas ---
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("activo"));
+                btn.classList.add("activo");
+                const tab = btn.dataset.tab;
+                document.querySelector("#seccionCitas").hidden = tab !== "citas";
+                document.querySelector("#seccionCuestionarios").hidden = tab !== "cuestionarios";
+                if (tab === "cuestionarios") cargarCuestionarios();
+            });
+        });
+
+        // ===================== CITAS =====================
+        const listaCitas = document.querySelector("#listaCitas");
+        const sinResultados = document.querySelector("#sinResultados");
+        let estadoActual = "SOLICITADA";
+
+        function accionesCita(c) {
+            const botones = [];
+            if (c.estado === "SOLICITADA") {
+                botones.push(["aceptar", "Aceptar", "btn-aceptar"]);
+                botones.push(["cancelar", "Rechazar", "btn-cancelar"]);
+            } else if (c.estado === "ACEPTADA") {
+                botones.push(["finalizar", "Finalizar", "btn-finalizar"]);
+                botones.push(["cancelar", "Cancelar", "btn-cancelar"]);
+            }
+            return botones;
+        }
+
+        async function cargarCitas() {
+            listaCitas.innerHTML = "";
+            sinResultados.hidden = true;
+            try {
+                const citas = await psicoListarCitas(estadoActual);
+                sinResultados.hidden = citas.length > 0;
+                for (const c of citas) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    const info = document.createElement("div");
+                    info.className = "cita-info";
+                    info.innerHTML =
+                        '<b>' + c.fecha + ' · ' + c.hora.slice(0, 5) + '</b> ' + badge(c.estado) +
+                        '<p class="cita-estudiante">' + escapar(c.estudianteNombre) +
+                        ' — grado ' + escapar(c.estudianteGrado || 'N/D') +
+                        ' (' + escapar(c.estudianteCodigo) + ')</p>' +
+                        (c.motivo ? '<p class="cita-motivo">Motivo: ' + escapar(c.motivo) + '</p>' : '');
+                    li.appendChild(info);
+
+                    const zona = document.createElement("div");
+                    zona.className = "cita-acciones";
+                    for (const [accion, texto, clase] of accionesCita(c)) {
+                        const b = document.createElement("button");
+                        b.className = "accion-btn " + clase;
+                        b.textContent = texto;
+                        b.addEventListener("click", async function () {
+                            zona.querySelectorAll("button").forEach(x => x.disabled = true);
+                            try {
+                                await psicoAccionCita(c.id, accion);
+                                mostrarMensaje("Cita actualizada.", "ok");
+                                await cargarCitas();
+                            } catch (error) {
+                                mostrarMensaje(error.message, "error");
+                                await cargarCitas();
+                            }
+                        });
+                        zona.appendChild(b);
+                    }
+                    li.appendChild(zona);
+                    listaCitas.appendChild(li);
+                }
+            } catch (error) {
+                if (sesionInvalida(error)) { cerrarSesion(); window.location.href = "index.html"; return; }
+                sinResultados.hidden = false;
+                sinResultados.textContent = error.message;
+            }
+        }
+
+        document.querySelectorAll(".filtro-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".filtro-btn").forEach(x => x.classList.remove("activo"));
+                btn.classList.add("activo");
+                estadoActual = btn.dataset.estado;
+                cargarCitas();
+            });
+        });
+
+        // ================= CUESTIONARIOS =================
+        const listaCuestionarios = document.querySelector("#listaCuestionarios");
+        const sinCuestionarios = document.querySelector("#sinCuestionarios");
+
+        if (new URLSearchParams(location.search).get("creado") === "1") {
+            mostrarMensaje("Cuestionario creado.", "ok");
+        }
+
+        async function cargarCuestionarios() {
+            listaCuestionarios.innerHTML = "";
+            sinCuestionarios.hidden = true;
+            try {
+                const lista = await psicoListarCuestionarios();
+                sinCuestionarios.hidden = lista.length > 0;
+                for (const q of lista) {
+                    listaCuestionarios.appendChild(filaCuestionario(q));
+                }
+            } catch (error) {
+                if (sesionInvalida(error)) { cerrarSesion(); window.location.href = "index.html"; return; }
+                sinCuestionarios.hidden = false;
+                sinCuestionarios.textContent = error.message;
+            }
+        }
+
+        function filaCuestionario(q) {
+            const li = document.createElement("li");
+            li.className = "cita-item cuestionario-item";
+
+            const info = document.createElement("div");
+            info.className = "cita-info";
+            info.innerHTML =
+                '<b>' + escapar(q.titulo) + '</b> ' +
+                badge(q.activo ? "ACTIVO" : "INACTIVO") +
+                '<p class="cita-motivo">' + q.numPreguntas + ' pregunta(s) · ' +
+                q.numRespondidos + ' de ' + q.numAsignados + ' respondieron</p>';
+
+            const zona = document.createElement("div");
+            zona.className = "cita-acciones";
+
+            const btnAsignar = boton("Asignar", "btn-aceptar", () => togglePanel(li, "asignar", q));
+            const btnResultados = boton("Resultados", "btn-finalizar", () => togglePanel(li, "resultados", q));
+            const btnEstado = boton(q.activo ? "Desactivar" : "Activar", "btn-cancelar", async () => {
+                try {
+                    await psicoCambiarEstadoCuestionario(q.id, !q.activo);
+                    await cargarCuestionarios();
+                } catch (e) { mostrarMensaje(e.message, "error"); }
+            });
+            zona.append(btnAsignar, btnResultados, btnEstado);
+
+            const panel = document.createElement("div");
+            panel.className = "cuestionario-panel";
+            panel.hidden = true;
+
+            li.append(info, zona, panel);
+            return li;
+        }
+
+        function boton(texto, clase, onClick) {
+            const b = document.createElement("button");
+            b.className = "accion-btn " + clase;
+            b.textContent = texto;
+            b.addEventListener("click", onClick);
+            return b;
+        }
+
+        async function togglePanel(li, modo, q) {
+            const panel = li.querySelector(".cuestionario-panel");
+            if (!panel.hidden && panel.dataset.modo === modo) {
+                panel.hidden = true;
+                return;
+            }
+            panel.dataset.modo = modo;
+            panel.hidden = false;
+            panel.innerHTML = "Cargando...";
+            try {
+                if (modo === "asignar") {
+                    await pintarAsignar(panel, q);
+                } else {
+                    await pintarResultados(panel, q);
+                }
+            } catch (e) {
+                panel.innerHTML = '<p class="mensaje mensaje-error">' + escapar(e.message) + '</p>';
+            }
+        }
+
+        async function pintarAsignar(panel, q) {
+            const estudiantes = await psicoListarEstudiantes();
+            if (!estudiantes.length) {
+                panel.innerHTML = '<p class="panel-texto">No hay estudiantes registrados todavía.</p>';
+                return;
+            }
+            panel.innerHTML =
+                '<p class="panel-subtexto">Marca los estudiantes y pulsa "Asignar a seleccionados".</p>' +
+                '<div class="check-lista">' +
+                estudiantes.map(e =>
+                    '<label class="check-fila"><input type="checkbox" value="' + escapar(e.codigo) + '"> ' +
+                    escapar(e.nombre) + ' (' + escapar(e.codigo) + ' · ' + escapar(e.grado || 'N/D') + ')</label>'
+                ).join("") +
+                '</div>' +
+                '<button class="accion-btn btn-aceptar" type="button">Asignar a seleccionados</button>';
+
+            panel.querySelector("button").addEventListener("click", async function () {
+                const codigos = [...panel.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
+                if (!codigos.length) { mostrarMensaje("Marca al menos un estudiante.", "error"); return; }
+                this.disabled = true;
+                try {
+                    const r = await psicoAsignarCuestionario(q.id, codigos);
+                    mostrarMensaje("Asignados: " + r.asignados + ". Ya lo tenían: " + r.yaEstaban + ".", "ok");
+                    panel.hidden = true;
+                    await cargarCuestionarios();
+                } catch (e) {
+                    mostrarMensaje(e.message, "error");
+                    this.disabled = false;
+                }
+            });
+        }
+
+        async function pintarResultados(panel, q) {
+            const resultados = await psicoResultadosCuestionario(q.id);
+            if (!resultados.length) {
+                panel.innerHTML = '<p class="panel-texto">Este cuestionario no está asignado a nadie todavía.</p>';
+                return;
+            }
+            panel.innerHTML = resultados.map(r => {
+                const cab = '<p class="res-cab">' + escapar(r.estudianteNombre) +
+                    ' (' + escapar(r.estudianteCodigo) + ') ' + badge(r.estado) + '</p>';
+                if (r.estado !== "RESPONDIDO") return '<div class="res-bloque">' + cab + '</div>';
+                const filas = r.respuestas.map(x =>
+                    '<p class="res-linea"><b>' + escapar(x.enunciado) + '</b><br>' + escapar(x.respuesta) + '</p>'
+                ).join("");
+                return '<div class="res-bloque">' + cab + filas + '</div>';
+            }).join("");
+        }
+
+        // Arranque
+        cargarCitas();
+    </script>
+
+</body>
+
+</html>

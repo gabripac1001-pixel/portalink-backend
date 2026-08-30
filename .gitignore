@@ -1,0 +1,11 @@
+target/
+.maven/
+*.class
+*.log
+.idea/
+*.iml
+.vscode/
+
+# Secretos locales: nunca subir al repo
+.env
+.env.local

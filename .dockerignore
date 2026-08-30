@@ -1,0 +1,7 @@
+target/
+.maven/
+.git/
+.idea/
+*.iml
+*.log
+README.md

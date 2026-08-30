@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Cuestionario</title>
+    <link rel="stylesheet" href="formulario.css">
+</head>
+
+<body>
+
+    <header class="form-header">
+        <img src="portalink_logo.png" alt="Portalink" class="form-logo">
+        <a href="panel.html" class="volver-link">← Volver a mi panel</a>
+    </header>
+
+    <main class="form-main">
+        <div class="form-card">
+            <h1 id="titulo" class="form-titulo">Cargando cuestionario...</h1>
+            <p id="descripcion" class="form-descripcion"></p>
+
+            <p id="mensaje" class="form-mensaje" hidden></p>
+
+            <div id="contenido"></div>
+
+            <button id="btnEnviar" class="form-enviar" type="button" hidden>Enviar respuestas</button>
+        </div>
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        if (!obtenerToken() || rolActual() !== "ESTUDIANTE") {
+            window.location.href = "index.html";
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const asignacionId = params.get("asignacion");
+
+        const elTitulo = document.querySelector("#titulo");
+        const elDescripcion = document.querySelector("#descripcion");
+        const elContenido = document.querySelector("#contenido");
+        const elMensaje = document.querySelector("#mensaje");
+        const btnEnviar = document.querySelector("#btnEnviar");
+
+        let preguntas = [];
+
+        function mostrarMensaje(texto, tipo) {
+            elMensaje.textContent = texto;
+            elMensaje.className = "form-mensaje " + (tipo === "ok" ? "form-ok" : "form-error");
+            elMensaje.hidden = false;
+        }
+
+        function escapar(t) {
+            const d = document.createElement("div");
+            d.textContent = t;
+            return d.innerHTML;
+        }
+
+        function pintarFormulario() {
+            elContenido.innerHTML = preguntas.map((p, i) => {
+                let campo = "";
+                if (p.tipo === "OPCION_UNICA") {
+                    campo = p.opciones.map(o =>
+                        '<label class="opcion"><input type="radio" name="p' + p.id + '" value="' + o.id + '"> ' +
+                        escapar(o.texto) + '</label>').join("");
+                } else if (p.tipo === "ESCALA") {
+                    campo = '<div class="escala">' + [1, 2, 3, 4, 5].map(n =>
+                        '<label class="escala-num"><input type="radio" name="p' + p.id + '" value="' + n + '"> ' +
+                        n + '</label>').join("") + '</div>';
+                } else {
+                    campo = '<textarea class="abierta" name="p' + p.id + '" rows="3"></textarea>';
+                }
+                return '<div class="pregunta"><p class="enunciado">' + (i + 1) + '. ' +
+                    escapar(p.enunciado) + '</p>' + campo + '</div>';
+            }).join("");
+        }
+
+        function pintarLectura(respuestas) {
+            elContenido.innerHTML = respuestas.map((r, i) =>
+                '<div class="pregunta"><p class="enunciado">' + (i + 1) + '. ' + escapar(r.enunciado) + '</p>' +
+                '<p class="respuesta-lectura">' + escapar(r.respuesta) + '</p></div>').join("");
+        }
+
+        function recogerRespuestas() {
+            const salida = [];
+            for (const p of preguntas) {
+                if (p.tipo === "ABIERTA") {
+                    const val = elContenido.querySelector('textarea[name="p' + p.id + '"]').value.trim();
+                    if (!val) return { error: "Falta responder: " + p.enunciado };
+                    salida.push({ preguntaId: p.id, texto: val });
+                } else {
+                    const sel = elContenido.querySelector('input[name="p' + p.id + '"]:checked');
+                    if (!sel) return { error: "Falta responder: " + p.enunciado };
+                    if (p.tipo === "OPCION_UNICA") {
+                        salida.push({ preguntaId: p.id, opcionId: Number(sel.value) });
+                    } else {
+                        salida.push({ preguntaId: p.id, valorEscala: Number(sel.value) });
+                    }
+                }
+            }
+            return { respuestas: salida };
+        }
+
+        btnEnviar.addEventListener("click", async function () {
+            elMensaje.hidden = true;
+            const r = recogerRespuestas();
+            if (r.error) {
+                mostrarMensaje(r.error, "error");
+                return;
+            }
+            btnEnviar.disabled = true;
+            btnEnviar.textContent = "Enviando...";
+            try {
+                await responderCuestionario(asignacionId, r.respuestas);
+                mostrarMensaje("Respuestas enviadas. Redirigiendo a tu panel...", "ok");
+                setTimeout(() => { window.location.href = "panel.html"; }, 1200);
+            } catch (error) {
+                mostrarMensaje(error.message, "error");
+                btnEnviar.disabled = false;
+                btnEnviar.textContent = "Enviar respuestas";
+            }
+        });
+
+        (async function cargar() {
+            if (!asignacionId) {
+                elTitulo.textContent = "Cuestionario no encontrado";
+                return;
+            }
+            try {
+                const data = await cuestionarioParaResponder(asignacionId);
+                elTitulo.textContent = data.titulo;
+                elDescripcion.textContent = data.descripcion || "";
+                preguntas = data.preguntas;
+
+                if (data.yaRespondido) {
+                    mostrarMensaje("Ya respondiste este cuestionario. Esto es lo que enviaste:", "ok");
+                    pintarLectura(data.respuestasPrevias);
+                } else {
+                    pintarFormulario();
+                    btnEnviar.hidden = false;
+                }
+            } catch (error) {
+                elTitulo.textContent = "No se pudo abrir el cuestionario";
+                mostrarMensaje(error.message, "error");
+            }
+        })();
+    </script>
+
+</body>
+
+</html>

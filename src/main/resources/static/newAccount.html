@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink</title>
+
+    <link rel="stylesheet" href="newAccount.css">
+
+    <link rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
+
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+</head>
+
+<body>
+
+    <a href="#" class="back-button" onclick="goBack()">
+        <i class="material-icons">arrow_back</i>
+    </a>
+
+    <div class="parallax-container">
+        <div class="parallax">
+            <img src="portalink5.png">
+        </div>
+    </div>
+
+    <h2 class="titleForm-newAccount">
+        Empieza en Portalink
+    </h2>
+
+    <h3 class="subtitleForm-newAccount">
+        Crea una cuenta para tener mejor acceso a una orientación psicologica
+    </h3>
+
+    <div class="account-section">
+
+        <div class="Section1">
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa tu codigo de estudiante
+            </h3>
+
+            <input class="form-input" id="newIDCardCode" type="text"
+                placeholder="ingresa tu codigo de estudiante" required>
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa una contraseña
+            </h3>
+
+            <input class="form-input" id="newPassword" type="password"
+                placeholder="minimo 6 caracteres" required>
+
+        </div>
+
+        <div class="Section2">
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa tu nombre completo
+            </h3>
+
+            <input class="form-input" id="newName" type="text"
+                placeholder="ingresa tu nombre completo" required>
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa tu numero de telefono
+            </h3>
+
+            <input class="form-input" id="newPhone" type="text"
+                placeholder="ingresa tu numero de telefono">
+
+        </div>
+
+        <div class="Section3">
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa tu fecha de nacimiento
+            </h3>
+
+            <input class="form-input" id="newBirthday" type="date" required>
+
+            <h3 class="subtitleForm-newAccount">
+                Ingresa tu grado
+            </h3>
+
+            <input class="form-input" id="newGrade" type="text" placeholder="Ej: 11-10" required>
+
+        </div>
+
+    </div>
+
+    <center>
+
+        <p id="registroError" class="registro-error" hidden></p>
+
+        <button class="register-button" type="button" id="btnRegistrar">
+            Registrate
+        </button>
+
+    </center>
+
+    <div class="parallax-container">
+        <div class="parallax">
+            <img src="portalink6.png">
+        </div>
+    </div>
+
+    <div class="Section4">
+
+        <div class="info-card">
+
+            <div class="card-header">
+                <div class="icon-circle">
+                    <i class="material-icons">track_changes</i>
+                </div>
+
+                <h2>Nuestros Objetivos</h2>
+            </div>
+
+
+            <div class="card-content">
+
+                <h3>OBJETIVO GENERAL</h3>
+
+                <p>
+                    Implementar un sistema digital centralizado que
+                    <b>agilice y simplifique el agendamiento de citas</b>
+                    de orientación escolar, optimizando la planificación
+                    del tiempo y la gestión confidencial de casos.
+                </p>
+
+            </div>
+
+
+            <div class="specific">
+
+                <h4>OBJETIVOS ESPECÍFICOS</h4>
+
+                <p>
+                    ✓ <b>Automatizar agendas:</b> Proveer un calendario interactivo
+                    en tiempo real que reduzca las barreras de comunicación.
+                </p>
+
+                <p>
+                    ✓ <b>Optimizar control institucional:</b> Facilitar la gestión
+                    centralizada de horarios.
+                </p>
+
+                <p>
+                    ✓ <b>Fortalecer la privacidad:</b> Crear un canal seguro para
+                    solicitudes psicorientadoras.
+                </p>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="info-card">
+
+            <div class="card-header">
+
+                <div class="icon-circle">
+                    <i class="material-icons">show_chart</i>
+                </div>
+
+                <h2>Alcance del Proyecto</h2>
+
+            </div>
+
+
+            <div class="card-content">
+
+                <h3>ALCANCE GENERAL</h3>
+
+                <p>
+                    El sistema abarca el diseño, desarrollo e implementación
+                    del portal PORTALINK para toda la comunidad educativa.
+                </p>
+
+            </div>
+
+
+            <div class="specific">
+
+                <h4>ALCANCE ESPECÍFICO</h4>
+
+                <p>
+                    ✓ <b>Para estudiantes y padres:</b> Consultar perfiles,
+                    horarios y solicitar citas.
+                </p>
+
+                <p>
+                    ✓ <b>Para psicorientadores:</b> Gestionar agendas y casos.
+                </p>
+
+                <p>
+                    ✓ <b>Nivel sistema:</b> Notificaciones, almacenamiento
+                    y diseño responsive.
+                </p>
+
+            </div>
+
+        </div>
+
+
+
+        <div class="info-card">
+
+            <div class="card-header">
+
+                <div class="icon-circle">
+                    <i class="material-icons">security</i>
+                </div>
+
+                <h2>Seguridad del Sistema</h2>
+
+            </div>
+
+
+            <div class="card-content">
+
+                <h3>OBJETIVO GENERAL</h3>
+
+                <p>
+                    Garantizar la protección de información privada
+                    mediante controles digitales seguros.
+                </p>
+
+            </div>
+
+
+            <div class="specific">
+
+                <h4>CARACTERÍSTICAS</h4>
+
+                <p>
+                    ✓ Protección de datos personales.
+                </p>
+
+                <p>
+                    ✓ Control de acceso por usuarios.
+                </p>
+
+                <p>
+                    ✓ Gestión segura de información.
+                </p>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const elems = document.querySelectorAll('.parallax');
+            M.Parallax.init(elems);
+        });
+    </script>
+
+    <script>
+        function goBack() {
+            sessionStorage.setItem("skipLoader", "true");
+            window.location.href = "index.html";
+        }
+    </script>
+
+    <script src="api.js"></script>
+
+    <script>
+        // --- Logica del formulario de registro ---
+        const btnRegistrar = document.querySelector("#btnRegistrar");
+        const registroError = document.querySelector("#registroError");
+
+        function mostrarError(mensaje) {
+            registroError.textContent = mensaje;
+            registroError.hidden = false;
+        }
+
+        btnRegistrar.addEventListener("click", async function () {
+            registroError.hidden = true;
+
+            const datos = {
+                codigo: document.querySelector("#newIDCardCode").value.trim(),
+                password: document.querySelector("#newPassword").value,
+                nombreCompleto: document.querySelector("#newName").value.trim(),
+                telefono: document.querySelector("#newPhone").value.trim(),
+                fechaNacimiento: document.querySelector("#newBirthday").value || null,
+                grado: document.querySelector("#newGrade").value.trim(),
+            };
+
+            if (!datos.codigo || !datos.password || !datos.nombreCompleto || !datos.grado) {
+                mostrarError("Completa el codigo, la contraseña, el nombre y el grado.");
+                return;
+            }
+            if (datos.password.length < 6) {
+                mostrarError("La contraseña debe tener al menos 6 caracteres.");
+                return;
+            }
+
+            btnRegistrar.disabled = true;
+            btnRegistrar.textContent = "Creando cuenta...";
+            try {
+                await registrar(datos);
+                window.location.href = "index.html?registrado=1";
+            } catch (error) {
+                mostrarError(error.message);
+                btnRegistrar.disabled = false;
+                btnRegistrar.textContent = "Registrate";
+            }
+        });
+    </script>
+
+</body>
+
+</html>

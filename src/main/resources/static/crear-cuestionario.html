@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Crear cuestionario</title>
+    <link rel="stylesheet" href="formulario.css">
+</head>
+
+<body>
+
+    <header class="form-header">
+        <img src="portalink_logo.png" alt="Portalink" class="form-logo">
+        <a href="psicologo.html" class="volver-link">← Volver al panel</a>
+    </header>
+
+    <main class="form-main">
+        <div class="form-card">
+            <h1 class="form-titulo">Crear cuestionario</h1>
+            <p class="form-descripcion">
+                Ponle un título, agrega las preguntas y guárdalo. Después podrás asignarlo a estudiantes.
+            </p>
+
+            <p id="mensaje" class="form-mensaje" hidden></p>
+
+            <label class="campo-label" for="titulo">Título</label>
+            <input class="campo-input" id="titulo" type="text" maxlength="150"
+                placeholder="Ej: Cómo te sientes esta semana">
+
+            <label class="campo-label" for="descripcion">Descripción (opcional)</label>
+            <textarea class="campo-input" id="descripcion" rows="2" maxlength="500"></textarea>
+
+            <div id="preguntas"></div>
+
+            <button id="btnAgregarPregunta" class="form-secundario" type="button">
+                + Agregar pregunta
+            </button>
+
+            <button id="btnCrear" class="form-enviar" type="button">Crear cuestionario</button>
+        </div>
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        if (!obtenerToken() || rolActual() !== "PSICOLOGO") {
+            window.location.href = "index.html";
+        }
+
+        const cont = document.querySelector("#preguntas");
+        const mensaje = document.querySelector("#mensaje");
+        let contador = 0;
+
+        function mostrarMensaje(texto, tipo) {
+            mensaje.textContent = texto;
+            mensaje.className = "form-mensaje " + (tipo === "ok" ? "form-ok" : "form-error");
+            mensaje.hidden = false;
+        }
+
+        function nuevaPregunta() {
+            contador++;
+            const div = document.createElement("div");
+            div.className = "bloque-pregunta";
+            div.dataset.id = contador;
+            div.innerHTML =
+                '<h3>Pregunta ' + contador + '</h3>' +
+                '<label class="campo-label">Enunciado</label>' +
+                '<input class="campo-input enunciado-input" type="text" maxlength="500">' +
+                '<label class="campo-label">Tipo</label>' +
+                '<select class="campo-select tipo-select">' +
+                '  <option value="OPCION_UNICA">Opción única</option>' +
+                '  <option value="ABIERTA">Respuesta abierta</option>' +
+                '  <option value="ESCALA">Escala 1 a 5</option>' +
+                '</select>' +
+                '<div class="opciones-zona">' +
+                '  <label class="campo-label">Opciones</label>' +
+                '  <div class="opciones-lista"></div>' +
+                '  <button class="mini-btn agregar-opcion" type="button">+ Opción</button>' +
+                '</div>' +
+                '<button class="mini-btn quitar quitar-pregunta" type="button" style="margin-top:12px">' +
+                'Quitar pregunta</button>';
+
+            cont.appendChild(div);
+
+            const opcionesLista = div.querySelector(".opciones-lista");
+            const opcionesZona = div.querySelector(".opciones-zona");
+            const tipoSelect = div.querySelector(".tipo-select");
+
+            function agregarOpcion(valor) {
+                const fila = document.createElement("div");
+                fila.className = "opcion-fila";
+                fila.innerHTML =
+                    '<input class="campo-input opcion-input" type="text" maxlength="200" placeholder="Texto de la opción">' +
+                    '<button class="mini-btn quitar quitar-opcion" type="button">✕</button>';
+                fila.querySelector(".opcion-input").value = valor || "";
+                fila.querySelector(".quitar-opcion").addEventListener("click", () => fila.remove());
+                opcionesLista.appendChild(fila);
+            }
+
+            div.querySelector(".agregar-opcion").addEventListener("click", () => agregarOpcion());
+            div.querySelector(".quitar-pregunta").addEventListener("click", () => div.remove());
+            tipoSelect.addEventListener("change", function () {
+                opcionesZona.style.display = tipoSelect.value === "OPCION_UNICA" ? "block" : "none";
+            });
+
+            // Empezar con dos opciones para opción única.
+            agregarOpcion();
+            agregarOpcion();
+        }
+
+        document.querySelector("#btnAgregarPregunta").addEventListener("click", nuevaPregunta);
+        nuevaPregunta();
+
+        document.querySelector("#btnCrear").addEventListener("click", async function () {
+            mensaje.hidden = true;
+            const titulo = document.querySelector("#titulo").value.trim();
+            const descripcion = document.querySelector("#descripcion").value.trim();
+
+            if (!titulo) {
+                mostrarMensaje("El título es obligatorio.", "error");
+                return;
+            }
+
+            const bloques = [...cont.querySelectorAll(".bloque-pregunta")];
+            if (!bloques.length) {
+                mostrarMensaje("Agrega al menos una pregunta.", "error");
+                return;
+            }
+
+            const preguntas = [];
+            for (const b of bloques) {
+                const enunciado = b.querySelector(".enunciado-input").value.trim();
+                const tipo = b.querySelector(".tipo-select").value;
+                if (!enunciado) {
+                    mostrarMensaje("Hay una pregunta sin enunciado.", "error");
+                    return;
+                }
+                const pregunta = { enunciado, tipo };
+                if (tipo === "OPCION_UNICA") {
+                    const opciones = [...b.querySelectorAll(".opcion-input")]
+                        .map(i => i.value.trim()).filter(Boolean);
+                    if (opciones.length < 2) {
+                        mostrarMensaje('La pregunta "' + enunciado + '" necesita al menos dos opciones.', "error");
+                        return;
+                    }
+                    pregunta.opciones = opciones;
+                }
+                preguntas.push(pregunta);
+            }
+
+            this.disabled = true;
+            this.textContent = "Guardando...";
+            try {
+                await psicoCrearCuestionario({ titulo, descripcion, preguntas });
+                window.location.href = "psicologo.html?creado=1";
+            } catch (error) {
+                mostrarMensaje(error.message, "error");
+                this.disabled = false;
+                this.textContent = "Crear cuestionario";
+            }
+        });
+    </script>
+
+</body>
+
+</html>
