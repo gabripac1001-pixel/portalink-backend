@@ -62,6 +62,13 @@ Ir a: **http://localhost:8080/index.html**
 - Pestaña **Citas**: revisa solicitudes y pulsa Aceptar / Rechazar / Finalizar / Cancelar.
 - Pestaña **Cuestionarios**: crea un cuestionario, asígnalo a estudiantes y revisa sus respuestas.
 
+## Despliegue
+
+Ver [`DESPLIEGUE.md`](DESPLIEGUE.md). Resumen: el backend (Java + MySQL) **no** corre en
+Netlify; va en **Railway** (trae MySQL) o **Render**, conectado a GitHub para redesplegar
+en cada `git push`. La configuración sensible se pasa por variables de entorno
+(ver [`.env.example`](.env.example)); el `Dockerfile` construye la imagen.
+
 ## Pruebas automáticas
 
 No necesitan MySQL (usan una base H2 en memoria):
