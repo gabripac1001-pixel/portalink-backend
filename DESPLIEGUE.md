@@ -8,9 +8,10 @@ Objetivo: una URL pública que se actualiza sola cada vez que haces `git push`.
 |---|---|---|
 | **Netlify** | **No.** Solo archivos estáticos y funciones JavaScript. | Como mucho, servir el frontend (carpeta `static/`). Inútil solo, porque sin backend nada funciona. |
 | **Railway** | **Sí**, y trae MySQL con un clic. | Opción recomendada para este proyecto. |
-| **Render** | **Sí** el backend; su base de datos gratis es PostgreSQL (MySQL es de pago o externo). | Alternativa válida si consigues un MySQL aparte. |
+| **Render** | **Sí** el backend; su base de datos gratis es PostgreSQL (para MySQL hay que usar uno externo gratuito). | **Elegido para este proyecto.** |
 
-Conclusión: el backend va a **Railway** (o Render). Netlify solo tendría sentido para poner el frontend en un dominio propio, y es un paso extra opcional.
+Plan elegido: **la app en Render + un MySQL gratis externo** (Paso 2). Netlify es un
+extra opcional al final, solo para tener un dominio `*.netlify.app`.
 
 ---
 
@@ -32,40 +33,58 @@ Cada `git push` dispara un redepliegue automático (una vez conectada la platafo
 
 ---
 
-## Paso 2 — Desplegar en Railway (recomendado)
+## Paso 2 — Conseguir un MySQL gratis (Render no da MySQL)
 
-1. Entra a <https://railway.app> con tu cuenta de GitHub.
-2. **New Project → Deploy from GitHub repo →** elige `portalink-backend`.
-   Railway detecta el `Dockerfile` y construye la imagen.
-3. En el mismo proyecto: **New → Database → Add MySQL**.
-4. Abre el servicio del backend → pestaña **Variables** y define:
+Render hospeda la app, pero su base de datos gratis es PostgreSQL. Portalink usa
+MySQL, así que necesitamos un MySQL en otro sitio. Elige **uno**:
+
+| Proveedor | Notas |
+|---|---|
+| **Aiven** (<https://aiven.io>) | Plan gratis con 1 servicio MySQL. Pide tarjeta pero no cobra en el free. Estable. **Recomendado.** |
+| **TiDB Cloud Serverless** (<https://tidbcloud.com>) | Compatible con MySQL, free generoso, sin tarjeta. Funciona con este proyecto. |
+| **Railway** (solo la base) | Crea un proyecto con *Add MySQL* y usa su cadena de conexión pública. Gratis con crédito de prueba. |
+
+De tu proveedor anota: **host**, **puerto**, **nombre de la base**, **usuario** y **contraseña**.
+Crea (o deja que se cree) una base llamada `portalink`.
+
+## Paso 3 — Desplegar la app en Render
+
+1. Entra a <https://render.com> y regístrate **con tu cuenta de GitHub**.
+2. **New → Web Service → Build and deploy from a Git repository →** elige
+   `gabripac1001-pixel/portalink-backend`.
+3. Render detecta el archivo `render.yaml` y propone el servicio `portalink-backend`
+   (runtime *Docker*, plan *Free*). Acepta.
+4. Te pedirá las variables marcadas como secretas. Rellénalas con los datos del Paso 2:
 
    | Variable | Valor |
    |---|---|
-   | `DATABASE_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC` |
-   | `DB_USER` | `${{MySQL.MYSQLUSER}}` |
-   | `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
-   | `JWT_SECRET` | una cadena larga tuya, mínimo 32 caracteres |
+   | `DATABASE_URL` | `jdbc:mysql://HOST:PUERTO/portalink?useSSL=true&serverTimezone=UTC` |
+   | `DB_USER` | el usuario de tu MySQL |
+   | `DB_PASSWORD` | la contraseña de tu MySQL |
    | `PSICOLOGO_PASSWORD` | la contraseña del psicólogo para la demo |
-   | `PORTALINK_CORS_ORIGINS` | `*` (o la URL de Netlify si haces el Paso 3) |
 
-   > La sintaxis `${{MySQL.XXX}}` la rellena Railway con los datos de la base que creaste.
-5. **Settings → Networking → Generate Domain**. Esa es tu URL pública:
-   `https://portalink-backend-production.up.railway.app`
-6. Abre esa URL con `/index.html` al final. Listo.
+   > `JWT_SECRET` lo genera Render solo (no lo tienes que escribir).
+   > Si tu proveedor **no** usa SSL, cambia `useSSL=true` por
+   > `useSSL=false&allowPublicKeyRetrieval=true`.
+5. **Create Web Service**. La primera construcción tarda varios minutos (compila con Maven dentro de Docker).
+6. Cuando el estado sea *Live*, Render te da una URL:
+   `https://portalink-backend.onrender.com`
+   Ábrela con `/index.html` al final.
 
-### En Render (alternativa)
+> El plan gratis de Render **se "duerme"** tras 15 min sin visitas; el primer
+> acceso después tarda ~30–50 s en despertar. Es normal.
 
-1. <https://render.com> → **New → Web Service** → conecta el repo → *Environment: Docker*.
-2. Consigue un MySQL aparte (por ejemplo el plan gratuito de <https://aiven.io> o el de Railway) y usa sus datos en `DATABASE_URL`, `DB_USER`, `DB_PASSWORD`.
-3. Añade las mismas variables `JWT_SECRET`, `PSICOLOGO_PASSWORD`, etc.
-4. Render te da una URL `https://portalink-backend.onrender.com` (el plan gratis se "duerme" tras 15 min sin uso; el primer acceso luego tarda ~30 s).
+### Cada cambio, "a punta de push"
+
+Ya conectado, cada `git push` a `main` dispara una nueva construcción y despliegue.
 
 ---
 
-## Paso 3 (opcional) — Frontend en Netlify con dominio propio
+## Paso 4 (opcional) — Frontend en Netlify con dominio propio
 
-Solo si quieres que la URL que la gente visita sea `*.netlify.app`.
+Solo si quieres que la URL que la gente visita sea `*.netlify.app` en vez de la de Render.
+El motor (Java + MySQL) sigue viviendo en Render; Netlify solo muestra el frontend y
+reenvía las peticiones.
 
 1. En este repo, crea `netlify.toml` en la raíz:
 
@@ -75,14 +94,14 @@ Solo si quieres que la URL que la gente visita sea `*.netlify.app`.
 
 [[redirects]]
   from = "/api/*"
-  to = "https://TU-BACKEND.up.railway.app/api/:splat"
+  to = "https://portalink-backend.onrender.com/api/:splat"
   status = 200
   force = true
 ```
 
 2. <https://netlify.com> → **Add new site → Import from Git** → elige el repo.
-   Netlify publica la carpeta `static/` y reenvía `/api/*` a tu backend de Railway.
-3. En las variables del backend, pon `PORTALINK_CORS_ORIGINS=https://TU-SITIO.netlify.app`.
+   Netlify publica la carpeta `static/` y reenvía `/api/*` al backend de Render.
+3. En las variables de Render, pon `PORTALINK_CORS_ORIGINS=https://TU-SITIO.netlify.app`.
 
 Cada `git push` actualiza **las dos partes**.
 

@@ -1,0 +1,29 @@
+# Blueprint de Render. Al conectar el repo, Render lee este archivo y crea el
+# servicio web con esta configuracion. Las variables marcadas "sync: false" hay
+# que rellenarlas a mano en el panel de Render (son secretas o dependen de tu MySQL).
+services:
+  - type: web
+    name: portalink-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /index.html
+    envVars:
+      # Se genera solo, una clave larga y aleatoria para firmar los JWT.
+      - key: JWT_SECRET
+        generateValue: true
+      # Conexion a tu MySQL externo (ver DESPLIEGUE.md). Rellenar en el panel.
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Contrasena del psicologo que se crea al arrancar.
+      - key: PSICOLOGO_PASSWORD
+        sync: false
+      # Si el frontend se sirve desde el mismo backend, "*" esta bien.
+      - key: PORTALINK_CORS_ORIGINS
+        value: "*"
+      - key: SHOW_SQL
+        value: "false"

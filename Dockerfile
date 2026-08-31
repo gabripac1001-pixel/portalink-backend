@@ -17,4 +17,7 @@ COPY --from=build /app/target/portalink-backend-*.jar app.jar
 
 # La plataforma de despliegue define el puerto en la variable PORT.
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+
+# -XX:MaxRAMPercentage limita la memoria del JVM al 75% del contenedor
+# (util en planes con 512 MB de RAM como el gratuito de Render).
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75 -jar app.jar"]
