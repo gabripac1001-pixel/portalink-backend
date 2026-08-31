@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/psicologo/**").hasRole("PSICOLOGO")
                         .requestMatchers("/api/citas/**").hasRole("ESTUDIANTE")
                         .requestMatchers("/api/cuestionarios/**").hasRole("ESTUDIANTE")
+                        .requestMatchers("/api/recomendaciones/**").hasRole("ESTUDIANTE")
                         .anyRequest().authenticated()
                 )
                 .httpBasic(basic -> basic.disable())

@@ -71,6 +71,14 @@
             <ul id="listaCuestionarios" class="citas-lista"></ul>
         </div>
 
+        <div class="panel-card">
+            <h2 class="panel-subtitulo">Mis recomendaciones</h2>
+            <p id="sinRecomendaciones" class="panel-texto" hidden>
+                El orientador todavía no te ha dejado recomendaciones.
+            </p>
+            <ul id="listaRecomendaciones" class="citas-lista"></ul>
+        </div>
+
     </main>
 
     <script src="api.js"></script>
@@ -266,6 +274,63 @@
         }
 
         cargarMisCuestionarios();
+
+        // --- Mis recomendaciones ---
+        const listaRecomendaciones = document.querySelector("#listaRecomendaciones");
+        const sinRecomendaciones = document.querySelector("#sinRecomendaciones");
+
+        function escaparTexto(t) {
+            const d = document.createElement("div");
+            d.textContent = t == null ? "" : t;
+            return d.innerHTML;
+        }
+
+        async function cargarMisRecomendaciones() {
+            try {
+                const items = await misRecomendaciones();
+                listaRecomendaciones.innerHTML = "";
+                sinRecomendaciones.hidden = items.length > 0;
+
+                for (const r of items) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    const badge = r.leida
+                        ? '<span class="badge badge-finalizada">LEÍDA</span>'
+                        : '<span class="badge badge-solicitada">NUEVA</span>';
+                    li.innerHTML =
+                        '<div class="cita-info">' +
+                        '<b>' + escaparTexto(r.titulo) + '</b>' + badge +
+                        '<p class="cita-motivo">' + escaparTexto(r.texto) + '</p>' +
+                        (r.citaEtiqueta
+                            ? '<p class="cita-motivo">Relacionada con la cita: ' + escaparTexto(r.citaEtiqueta) + '</p>'
+                            : '') +
+                        '</div>';
+                    if (!r.leida) {
+                        const btn = document.createElement("button");
+                        btn.className = "cancelar-button";
+                        btn.textContent = "Marcar como leída";
+                        btn.addEventListener("click", async function () {
+                            btn.disabled = true;
+                            try {
+                                await marcarRecomendacionLeida(r.id);
+                                await cargarMisRecomendaciones();
+                            } catch (error) {
+                                mostrarMensaje(error.message, "error");
+                                btn.disabled = false;
+                            }
+                        });
+                        li.appendChild(btn);
+                    }
+                    listaRecomendaciones.appendChild(li);
+                }
+            } catch (error) {
+                listaRecomendaciones.innerHTML = "";
+                sinRecomendaciones.hidden = false;
+                sinRecomendaciones.textContent = error.message;
+            }
+        }
+
+        cargarMisRecomendaciones();
     </script>
 
 </body>

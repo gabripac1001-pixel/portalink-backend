@@ -1,9 +1,10 @@
 -- ============================================================
--- Portalink - Esquema de base de datos (Hitos 1, 2 y 3)
+-- Portalink - Esquema de base de datos (Hitos 1, 2, 3 y 4)
 --   Hito 1: usuarios, estudiantes
 --   Hito 2: psicologos, horarios, citas
 --   Hito 3: cuestionarios, preguntas, opciones_pregunta,
 --           asignaciones_cuestionario, respuestas
+--   Hito 4: observaciones, recomendaciones
 -- ------------------------------------------------------------
 -- Este script es de REFERENCIA para revisarlo en MySQL Workbench.
 -- La aplicacion tambien puede crear estas tablas sola (ddl-auto=update),
@@ -172,4 +173,35 @@ CREATE TABLE IF NOT EXISTS respuestas (
         FOREIGN KEY (pregunta_id) REFERENCES preguntas (id),
     CONSTRAINT fk_respuestas_opcion
         FOREIGN KEY (opcion_id) REFERENCES opciones_pregunta (id)
+) ENGINE = InnoDB;
+
+-- ---------- Tabla: observaciones (notas privadas del psicologo) ----------
+CREATE TABLE IF NOT EXISTS observaciones (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    estudiante_id  BIGINT        NOT NULL,
+    psicologo_id   BIGINT        NOT NULL,
+    cita_id        BIGINT,
+    texto          VARCHAR(1000) NOT NULL,
+    creada_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_observaciones_estudiante FOREIGN KEY (estudiante_id) REFERENCES estudiantes (id),
+    CONSTRAINT fk_observaciones_psicologo  FOREIGN KEY (psicologo_id)  REFERENCES psicologos (id),
+    CONSTRAINT fk_observaciones_cita       FOREIGN KEY (cita_id)       REFERENCES citas (id)
+) ENGINE = InnoDB;
+
+-- ---------- Tabla: recomendaciones (visibles para el estudiante) ----------
+CREATE TABLE IF NOT EXISTS recomendaciones (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    estudiante_id  BIGINT        NOT NULL,
+    psicologo_id   BIGINT        NOT NULL,
+    cita_id        BIGINT,
+    titulo         VARCHAR(150)  NOT NULL,
+    texto          VARCHAR(2000) NOT NULL,
+    leida          TINYINT(1)    NOT NULL DEFAULT 0,
+    leida_en       DATETIME,
+    creada_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_recomendaciones_estudiante FOREIGN KEY (estudiante_id) REFERENCES estudiantes (id),
+    CONSTRAINT fk_recomendaciones_psicologo  FOREIGN KEY (psicologo_id)  REFERENCES psicologos (id),
+    CONSTRAINT fk_recomendaciones_cita       FOREIGN KEY (cita_id)       REFERENCES citas (id)
 ) ENGINE = InnoDB;

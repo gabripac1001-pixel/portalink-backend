@@ -25,6 +25,7 @@
         <div class="tabs">
             <button class="tab-btn activo" data-tab="citas" type="button">Citas</button>
             <button class="tab-btn" data-tab="cuestionarios" type="button">Cuestionarios</button>
+            <button class="tab-btn" data-tab="estudiantes" type="button">Estudiantes</button>
         </div>
 
         <p id="mensaje" class="mensaje" hidden></p>
@@ -53,6 +54,16 @@
 
             <p id="sinCuestionarios" class="panel-texto" hidden>Todavía no has creado cuestionarios.</p>
             <ul id="listaCuestionarios" class="citas-lista"></ul>
+        </section>
+
+        <!-- ============= ESTUDIANTES ============= -->
+        <section id="seccionEstudiantes" hidden>
+            <p class="panel-texto">
+                Elige un estudiante para ver su seguimiento: datos, citas, cuestionarios,
+                observaciones y recomendaciones.
+            </p>
+            <p id="sinEstudiantes" class="panel-texto" hidden>No hay estudiantes registrados todavía.</p>
+            <ul id="listaEstudiantes" class="citas-lista"></ul>
         </section>
 
     </main>
@@ -110,7 +121,9 @@
                 const tab = btn.dataset.tab;
                 document.querySelector("#seccionCitas").hidden = tab !== "citas";
                 document.querySelector("#seccionCuestionarios").hidden = tab !== "cuestionarios";
+                document.querySelector("#seccionEstudiantes").hidden = tab !== "estudiantes";
                 if (tab === "cuestionarios") cargarCuestionarios();
+                if (tab === "estudiantes") cargarEstudiantes();
             });
         });
 
@@ -320,6 +333,40 @@
                 ).join("");
                 return '<div class="res-bloque">' + cab + filas + '</div>';
             }).join("");
+        }
+
+        // ================= ESTUDIANTES =================
+        const listaEstudiantes = document.querySelector("#listaEstudiantes");
+        const sinEstudiantes = document.querySelector("#sinEstudiantes");
+
+        async function cargarEstudiantes() {
+            listaEstudiantes.innerHTML = "";
+            sinEstudiantes.hidden = true;
+            try {
+                const lista = await psicoListarEstudiantes();
+                sinEstudiantes.hidden = lista.length > 0;
+                for (const e of lista) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    li.innerHTML =
+                        '<div class="cita-info"><b>' + escapar(e.nombre) + '</b>' +
+                        '<p class="cita-motivo">' + escapar(e.codigo) +
+                        ' · grado ' + escapar(e.grado || 'N/D') + '</p></div>';
+                    const a = document.createElement("a");
+                    a.className = "accion-btn btn-aceptar";
+                    a.style.textDecoration = "none";
+                    a.style.display = "inline-flex";
+                    a.style.alignItems = "center";
+                    a.textContent = "Ver seguimiento";
+                    a.href = "seguimiento.html?codigo=" + encodeURIComponent(e.codigo);
+                    li.appendChild(a);
+                    listaEstudiantes.appendChild(li);
+                }
+            } catch (error) {
+                if (sesionInvalida(error)) { cerrarSesion(); window.location.href = "index.html"; return; }
+                sinEstudiantes.hidden = false;
+                sinEstudiantes.textContent = error.message;
+            }
         }
 
         // Arranque

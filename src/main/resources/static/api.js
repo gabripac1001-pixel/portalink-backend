@@ -280,3 +280,87 @@ async function psicoResultadosCuestionario(id) {
   }
   return respuesta.json();
 }
+
+// ================== Seguimiento (psicologo) ==================
+
+async function psicoSeguimiento(codigoEstudiante) {
+  const respuesta = await fetch(
+    API_BASE + "/api/psicologo/estudiantes/" + encodeURIComponent(codigoEstudiante) + "/seguimiento",
+    { headers: authHeaders() }
+  );
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo cargar el seguimiento."));
+  }
+  return respuesta.json();
+}
+
+async function psicoCrearObservacion(codigoEstudiante, datos) {
+  const respuesta = await fetch(
+    API_BASE + "/api/psicologo/estudiantes/" + encodeURIComponent(codigoEstudiante) + "/observaciones",
+    {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(datos),
+    }
+  );
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo guardar la observacion."));
+  }
+  return respuesta.json();
+}
+
+async function psicoBorrarObservacion(id) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/observaciones/" + id, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo borrar la observacion."));
+  }
+}
+
+async function psicoCrearRecomendacion(codigoEstudiante, datos) {
+  const respuesta = await fetch(
+    API_BASE + "/api/psicologo/estudiantes/" + encodeURIComponent(codigoEstudiante) + "/recomendaciones",
+    {
+      method: "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(datos),
+    }
+  );
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo guardar la recomendacion."));
+  }
+  return respuesta.json();
+}
+
+async function psicoBorrarRecomendacion(id) {
+  const respuesta = await fetch(API_BASE + "/api/psicologo/recomendaciones/" + id, {
+    method: "DELETE",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo borrar la recomendacion."));
+  }
+}
+
+// ================== Recomendaciones (estudiante) ==================
+
+async function misRecomendaciones() {
+  const respuesta = await fetch(API_BASE + "/api/recomendaciones/mias", { headers: authHeaders() });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudieron cargar tus recomendaciones."));
+  }
+  return respuesta.json();
+}
+
+async function marcarRecomendacionLeida(id) {
+  const respuesta = await fetch(API_BASE + "/api/recomendaciones/mias/" + id + "/marcar-leida", {
+    method: "POST",
+    headers: authHeaders(),
+  });
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "No se pudo marcar como leida."));
+  }
+  return respuesta.json();
+}

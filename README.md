@@ -5,12 +5,14 @@ Plataforma de orientación psicológica escolar para la I.E. INEM José Félix d
 - **Hito 1:** Registro + Inicio de sesión de extremo a extremo.
 - **Hito 2:** Módulo de citas (disponibilidad, solicitud, gestión por el psicólogo).
 - **Hito 3:** Módulo de cuestionarios (el psicólogo los crea y asigna; el estudiante los responde una vez).
+- **Hito 4:** Seguimiento — observaciones (privadas del psicólogo) y recomendaciones (visibles para el estudiante).
 
 ## Qué incluye
 
 - Backend **Spring Boot 3.3** (Java 17) con arquitectura por capas.
 - Base de datos **MySQL** (`portalink`): `usuarios`, `estudiantes`, `psicologos`, `horarios`, `citas`,
-  `cuestionarios`, `preguntas`, `opciones_pregunta`, `asignaciones_cuestionario`, `respuestas`.
+  `cuestionarios`, `preguntas`, `opciones_pregunta`, `asignaciones_cuestionario`, `respuestas`,
+  `observaciones`, `recomendaciones`.
 - Autenticación con **JWT** y contraseñas cifradas con **BCrypt**; control de acceso por rol.
 - El frontend (HTML/CSS/JS) se sirve desde el propio backend en `http://localhost:8080`.
 - Al arrancar se crea solo el psicólogo `PSICO-001` / `Psico2026` con horario lunes a viernes 07:00–15:00.
@@ -61,6 +63,8 @@ Ir a: **http://localhost:8080/index.html**
 - Inicia sesión con `PSICO-001` / `Psico2026` -> `psicologo.html`.
 - Pestaña **Citas**: revisa solicitudes y pulsa Aceptar / Rechazar / Finalizar / Cancelar.
 - Pestaña **Cuestionarios**: crea un cuestionario, asígnalo a estudiantes y revisa sus respuestas.
+- Pestaña **Estudiantes**: abre el seguimiento de un estudiante y registra observaciones
+  (privadas) y recomendaciones (que el estudiante verá en su panel).
 
 ## Despliegue
 
@@ -77,8 +81,8 @@ No necesitan MySQL (usan una base H2 en memoria):
 .\mvnw.cmd test
 ```
 
-15 pruebas: 4 de autenticación (`AuthFlowTest`), 6 de citas (`CitasFlowTest`) y 5 de
-cuestionarios (`CuestionarioFlowTest`).
+20 pruebas: `AuthFlowTest` (4), `CitasFlowTest` (6), `CuestionarioFlowTest` (5) y
+`SeguimientoFlowTest` (5).
 
 ## Endpoints
 
@@ -105,6 +109,13 @@ cuestionarios (`CuestionarioFlowTest`).
 | Estudiante | `GET` | `/api/cuestionarios/mios` | Cuestionarios asignados y su estado |
 | Estudiante | `GET` | `/api/cuestionarios/mios/{asignacionId}` | Cuestionario para responder (o respuestas si ya respondió) |
 | Estudiante | `POST` | `/api/cuestionarios/mios/{asignacionId}/responder` | Enviar respuestas (una sola vez) |
+| Psicólogo | `GET` | `/api/psicologo/estudiantes/{codigo}/seguimiento` | Vista consolidada del estudiante |
+| Psicólogo | `POST` | `/api/psicologo/estudiantes/{codigo}/observaciones` | Registrar observación `{ texto, citaId? }` |
+| Psicólogo | `DELETE` | `/api/psicologo/observaciones/{id}` | Borrar observación |
+| Psicólogo | `POST` | `/api/psicologo/estudiantes/{codigo}/recomendaciones` | Crear recomendación `{ titulo, texto, citaId? }` |
+| Psicólogo | `DELETE` | `/api/psicologo/recomendaciones/{id}` | Borrar recomendación |
+| Estudiante | `GET` | `/api/recomendaciones/mias` | Sus recomendaciones |
+| Estudiante | `POST` | `/api/recomendaciones/mias/{id}/marcar-leida` | Marcar una recomendación como leída |
 
 ## Estructura
 
@@ -120,10 +131,11 @@ src/main/java/com/portalink/
   cita/         -> entidad Cita, servicio, controllers (estudiante y psicólogo), DTOs
   cuestionario/ -> entidades (Cuestionario, Pregunta, OpcionPregunta, AsignacionCuestionario,
                    Respuesta), servicio, controllers (estudiante y psicólogo), DTOs
+  seguimiento/  -> entidades (Observacion, Recomendacion), servicio, controllers, DTOs
   common/       -> manejo uniforme de errores
 src/main/resources/
   application.properties  -> conexión a MySQL, JWT y duración de franja
   db/schema.sql           -> script de referencia para Workbench
   static/                 -> frontend: index, newAccount, panel, psicologo,
-                             cuestionario, crear-cuestionario, api.js
+                             cuestionario, crear-cuestionario, seguimiento, api.js
 ```

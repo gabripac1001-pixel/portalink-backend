@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Seguimiento del estudiante</title>
+    <link rel="stylesheet" href="formulario.css">
+    <link rel="stylesheet" href="seguimiento.css">
+</head>
+
+<body>
+
+    <header class="form-header">
+        <img src="portalink_logo.png" alt="Portalink" class="form-logo">
+        <a href="psicologo.html" class="volver-link">← Volver al panel</a>
+    </header>
+
+    <main class="seg-main">
+
+        <h1 id="titulo" class="form-titulo">Cargando seguimiento...</h1>
+        <p id="mensaje" class="form-mensaje" hidden></p>
+
+        <!-- Datos -->
+        <section class="seg-card">
+            <h2 class="seg-subtitulo">Datos del estudiante</h2>
+            <ul class="seg-datos" id="datos"></ul>
+        </section>
+
+        <!-- Citas -->
+        <section class="seg-card">
+            <h2 class="seg-subtitulo">Citas</h2>
+            <p id="sinCitas" class="form-descripcion" hidden>Sin citas registradas.</p>
+            <ul class="seg-lista" id="citas"></ul>
+        </section>
+
+        <!-- Cuestionarios -->
+        <section class="seg-card">
+            <h2 class="seg-subtitulo">Cuestionarios</h2>
+            <p id="sinCuestionarios" class="form-descripcion" hidden>Sin cuestionarios asignados.</p>
+            <ul class="seg-lista" id="cuestionarios"></ul>
+        </section>
+
+        <!-- Observaciones -->
+        <section class="seg-card">
+            <h2 class="seg-subtitulo">Observaciones <span class="seg-nota">(privadas, el estudiante no las ve)</span></h2>
+            <ul class="seg-lista" id="observaciones"></ul>
+            <p id="sinObservaciones" class="form-descripcion" hidden>Sin observaciones todavía.</p>
+
+            <div class="seg-form">
+                <label class="campo-label" for="obsTexto">Nueva observación</label>
+                <textarea class="campo-input" id="obsTexto" rows="3" maxlength="1000"></textarea>
+                <label class="campo-label" for="obsCita">Relacionar con una cita (opcional)</label>
+                <select class="campo-select" id="obsCita"></select>
+                <button class="form-enviar" id="btnObs" type="button">Guardar observación</button>
+            </div>
+        </section>
+
+        <!-- Recomendaciones -->
+        <section class="seg-card">
+            <h2 class="seg-subtitulo">Recomendaciones <span class="seg-nota">(el estudiante las ve)</span></h2>
+            <ul class="seg-lista" id="recomendaciones"></ul>
+            <p id="sinRecomendaciones" class="form-descripcion" hidden>Sin recomendaciones todavía.</p>
+
+            <div class="seg-form">
+                <label class="campo-label" for="recTitulo">Título</label>
+                <input class="campo-input" id="recTitulo" type="text" maxlength="150">
+                <label class="campo-label" for="recTexto">Recomendación</label>
+                <textarea class="campo-input" id="recTexto" rows="3" maxlength="2000"></textarea>
+                <label class="campo-label" for="recCita">Relacionar con una cita (opcional)</label>
+                <select class="campo-select" id="recCita"></select>
+                <button class="form-enviar" id="btnRec" type="button">Guardar recomendación</button>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        if (!obtenerToken() || rolActual() !== "PSICOLOGO") {
+            window.location.href = "index.html";
+        }
+
+        const codigo = new URLSearchParams(location.search).get("codigo");
+        const elTitulo = document.querySelector("#titulo");
+        const elMensaje = document.querySelector("#mensaje");
+
+        function msg(texto, tipo) {
+            elMensaje.textContent = texto;
+            elMensaje.className = "form-mensaje " + (tipo === "ok" ? "form-ok" : "form-error");
+            elMensaje.hidden = false;
+            if (tipo === "ok") setTimeout(() => { elMensaje.hidden = true; }, 3000);
+        }
+
+        function esc(t) {
+            const d = document.createElement("div");
+            d.textContent = t == null ? "" : t;
+            return d.innerHTML;
+        }
+
+        function opcionesCitas(citas) {
+            return '<option value="">— General (sin cita) —</option>' +
+                citas.map(c =>
+                    '<option value="' + c.id + '">' + c.fecha + ' ' + c.hora.slice(0, 5) +
+                    ' · ' + c.estado + '</option>').join("");
+        }
+
+        function pintar(seg) {
+            elTitulo.textContent = "Seguimiento de " + seg.estudiante.nombreCompleto;
+
+            document.querySelector("#datos").innerHTML =
+                '<li><span>Código:</span> <b>' + esc(seg.estudiante.codigo) + '</b></li>' +
+                '<li><span>Grado:</span> <b>' + esc(seg.estudiante.grado || '—') + '</b></li>' +
+                '<li><span>Teléfono:</span> <b>' + esc(seg.estudiante.telefono || '—') + '</b></li>' +
+                '<li><span>Fecha de nacimiento:</span> <b>' + esc(seg.estudiante.fechaNacimiento || '—') + '</b></li>';
+
+            const citas = document.querySelector("#citas");
+            document.querySelector("#sinCitas").hidden = seg.citas.length > 0;
+            citas.innerHTML = seg.citas.map(c =>
+                '<li><b>' + c.fecha + ' ' + c.hora.slice(0, 5) + '</b> · ' + c.estado +
+                (c.motivo ? '<p class="seg-sub">' + esc(c.motivo) + '</p>' : '') + '</li>').join("");
+
+            const cues = document.querySelector("#cuestionarios");
+            document.querySelector("#sinCuestionarios").hidden = seg.cuestionarios.length > 0;
+            cues.innerHTML = seg.cuestionarios.map(q =>
+                '<li><b>' + esc(q.titulo) + '</b> · ' + q.estado + '</li>').join("");
+
+            const obs = document.querySelector("#observaciones");
+            document.querySelector("#sinObservaciones").hidden = seg.observaciones.length > 0;
+            obs.innerHTML = "";
+            for (const o of seg.observaciones) {
+                obs.appendChild(fila(o.texto, o.citaEtiqueta, o.creadaEn, null, () => borrarObs(o.id)));
+            }
+
+            const rec = document.querySelector("#recomendaciones");
+            document.querySelector("#sinRecomendaciones").hidden = seg.recomendaciones.length > 0;
+            rec.innerHTML = "";
+            for (const r of seg.recomendaciones) {
+                const estado = r.leida ? "LEÍDA" : "NO LEÍDA";
+                rec.appendChild(fila("<b>" + esc(r.titulo) + "</b> — " + esc(r.texto),
+                    r.citaEtiqueta, r.creadaEn, estado, () => borrarRec(r.id), true));
+            }
+
+            document.querySelector("#obsCita").innerHTML = opcionesCitas(seg.citas);
+            document.querySelector("#recCita").innerHTML = opcionesCitas(seg.citas);
+        }
+
+        function fila(html, citaEtiqueta, fecha, estado, onBorrar, htmlSeguro) {
+            const li = document.createElement("li");
+            li.className = "seg-item";
+            const cuerpo = document.createElement("div");
+            cuerpo.innerHTML =
+                (htmlSeguro ? html : esc(html)) +
+                (estado ? ' <span class="seg-estado">' + estado + '</span>' : '') +
+                (citaEtiqueta ? '<p class="seg-sub">Cita: ' + esc(citaEtiqueta) + '</p>' : '') +
+                '<p class="seg-sub">' + (fecha ? String(fecha).replace("T", " ").slice(0, 16) : '') + '</p>';
+            li.appendChild(cuerpo);
+            const b = document.createElement("button");
+            b.className = "mini-btn quitar";
+            b.textContent = "Borrar";
+            b.addEventListener("click", onBorrar);
+            li.appendChild(b);
+            return li;
+        }
+
+        async function recargar() {
+            try {
+                pintar(await psicoSeguimiento(codigo));
+            } catch (error) {
+                elTitulo.textContent = "No se pudo cargar el seguimiento";
+                msg(error.message, "error");
+            }
+        }
+
+        async function borrarObs(id) {
+            try { await psicoBorrarObservacion(id); await recargar(); }
+            catch (e) { msg(e.message, "error"); }
+        }
+        async function borrarRec(id) {
+            try { await psicoBorrarRecomendacion(id); await recargar(); }
+            catch (e) { msg(e.message, "error"); }
+        }
+
+        document.querySelector("#btnObs").addEventListener("click", async function () {
+            const texto = document.querySelector("#obsTexto").value.trim();
+            if (!texto) { msg("Escribe la observación.", "error"); return; }
+            const citaId = document.querySelector("#obsCita").value || null;
+            this.disabled = true;
+            try {
+                await psicoCrearObservacion(codigo, { texto, citaId: citaId ? Number(citaId) : null });
+                document.querySelector("#obsTexto").value = "";
+                msg("Observación guardada.", "ok");
+                await recargar();
+            } catch (e) { msg(e.message, "error"); }
+            finally { this.disabled = false; }
+        });
+
+        document.querySelector("#btnRec").addEventListener("click", async function () {
+            const titulo = document.querySelector("#recTitulo").value.trim();
+            const texto = document.querySelector("#recTexto").value.trim();
+            if (!titulo || !texto) { msg("Completa el título y el texto.", "error"); return; }
+            const citaId = document.querySelector("#recCita").value || null;
+            this.disabled = true;
+            try {
+                await psicoCrearRecomendacion(codigo, { titulo, texto, citaId: citaId ? Number(citaId) : null });
+                document.querySelector("#recTitulo").value = "";
+                document.querySelector("#recTexto").value = "";
+                msg("Recomendación guardada.", "ok");
+                await recargar();
+            } catch (e) { msg(e.message, "error"); }
+            finally { this.disabled = false; }
+        });
+
+        if (!codigo) {
+            elTitulo.textContent = "Falta indicar el estudiante";
+        } else {
+            recargar();
+        }
+    </script>
+
+</body>
+
+</html>
