@@ -2,8 +2,10 @@
 # servicio web con esta configuracion. Las variables marcadas "sync: false" hay
 # que rellenarlas a mano en el panel de Render (son secretas o dependen de tu MySQL).
 services:
+  # El nombre define el subdominio (nombre.onrender.com). Debe ser unico en todo
+  # Render, por eso uno especifico y no algo generico como "portalink-backend".
   - type: web
-    name: portalink-backend
+    name: portalink-inem-restrepo
     runtime: docker
     plan: free
     dockerfilePath: ./Dockerfile
