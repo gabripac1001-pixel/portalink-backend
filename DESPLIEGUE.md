@@ -2,6 +2,12 @@
 
 Objetivo: una URL pública que se actualiza sola cada vez que haces `git push`.
 
+> **Estado: EN LÍNEA** ✅
+> - App: **https://portalink-backend-ru7l.onrender.com/index.html** (Render, Docker, región Oregon)
+> - Base de datos: MySQL en Aiven (`defaultdb`)
+> - Código: https://github.com/gabripac1001-pixel/portalink-backend — cada `git push` a `main` redespliega.
+> - El subdominio `portalink-backend.onrender.com` (sin sufijo) es de otra persona; **no** es este proyecto.
+
 ## Antes de empezar: qué puede y qué no puede hacer cada servicio
 
 | Servicio | ¿Corre el backend Java + MySQL? | Para qué sirve aquí |
