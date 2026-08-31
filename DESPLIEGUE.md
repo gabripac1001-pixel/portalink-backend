@@ -14,18 +14,21 @@ Conclusión: el backend va a **Railway** (o Render). Netlify solo tendría senti
 
 ---
 
-## Paso 1 — Subir el código a GitHub
+## Paso 1 — Subir el código a GitHub  ✅ HECHO
 
-1. Crea una cuenta en <https://github.com> (si no tienes).
-2. Crea un repositorio nuevo **vacío** llamado `portalink-backend` (sin README, sin .gitignore).
-3. En esta carpeta (`portalink-backend/`), conecta y sube:
+El repositorio ya está en <https://github.com/gabripac1001-pixel/portalink-backend>
+y el remoto `origin` ya apunta ahí. A partir de ahora, para subir cambios:
 
 ```bash
-git remote add origin https://github.com/TU-USUARIO/portalink-backend.git
-git push -u origin main
+git add -A
+git commit -m "describe tu cambio"
+git push
 ```
 
-A partir de aquí, cada `git push` que hagas dispara un redepliegue automático (una vez conectada la plataforma del Paso 2).
+Cada `git push` dispara un redepliegue automático (una vez conectada la plataforma del Paso 2).
+
+> Si alguna vez hay que rehacer la conexión del remoto:
+> `git remote set-url origin https://github.com/gabripac1001-pixel/portalink-backend.git`
 
 ---
 
