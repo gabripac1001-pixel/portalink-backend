@@ -23,6 +23,32 @@ function cerrarSesion() {
   localStorage.removeItem(ROL_KEY);
 }
 
+// Si una llamada protegida devuelve 401 (token vencido, invalido, o la cuenta ya
+// no existe), cerramos la sesion y volvemos al inicio en vez de mostrar un error
+// confuso. No aplica a /api/auth/** (ahi el 401 es "contrasena incorrecta").
+(function interceptar401() {
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = async function (entrada, opciones) {
+    const respuesta = await fetchOriginal(entrada, opciones);
+    try {
+      const url = typeof entrada === "string" ? entrada : (entrada && entrada.url) || "";
+      if (
+        respuesta.status === 401 &&
+        url.includes("/api/") &&
+        !url.includes("/api/auth/")
+      ) {
+        cerrarSesion();
+        if (!location.pathname.endsWith("/index.html") && location.pathname !== "/") {
+          location.href = "index.html?sesion=expirada";
+        }
+      }
+    } catch (e) {
+      // No romper la peticion por un fallo del interceptor.
+    }
+    return respuesta;
+  };
+})();
+
 function obtenerToken() {
   return localStorage.getItem(TOKEN_KEY);
 }

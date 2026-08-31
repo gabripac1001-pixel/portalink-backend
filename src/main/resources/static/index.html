@@ -98,9 +98,13 @@
         const loginError = document.querySelector("#loginError");
         const aviso = document.querySelector("#aviso");
 
-        // Si venimos del registro, mostramos un aviso.
-        if (new URLSearchParams(window.location.search).get("registrado") === "1") {
+        // Avisos segun de dónde venimos.
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("registrado") === "1") {
             aviso.textContent = "Cuenta creada. Ahora inicia sesión.";
+            aviso.hidden = false;
+        } else if (params.get("sesion") === "expirada") {
+            aviso.textContent = "Tu sesión expiró o la cuenta ya no existe. Inicia sesión de nuevo.";
             aviso.hidden = false;
         }
 
