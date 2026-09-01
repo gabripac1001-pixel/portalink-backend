@@ -11,8 +11,13 @@
 </head>
 
 <body>
-    <div class="loader">
-        <img src="portalink_logo_gif.gif" alt="Cargando...">
+    <div class="loader" role="status" aria-label="Cargando Portalink">
+        <div class="loader-marca">
+            <span class="loader-anillo"></span>
+            <img src="portalink_logo.png" alt="" class="loader-logo">
+        </div>
+        <span class="loader-nombre">Portalink</span>
+        <span class="loader-puntos"><i></i><i></i><i></i></span>
     </div>
     <div class="container">
 
@@ -71,16 +76,26 @@
 
     <script>
         // --- Pantalla de carga ---
-        if (sessionStorage.getItem("skipLoader")) {
-            document.querySelector(".loader").style.display = "none";
-            sessionStorage.removeItem("skipLoader");
-        } else {
-            window.addEventListener("load", function () {
+        // Se muestra una marca breve (~0.9 s) y luego se desvanece. Si venimos
+        // de otra pantalla del sitio, se omite del todo.
+        (function () {
+            const loader = document.querySelector(".loader");
+            if (sessionStorage.getItem("skipLoader")) {
+                loader.remove();
+                sessionStorage.removeItem("skipLoader");
+                return;
+            }
+            const inicio = Date.now();
+            function ocultar() {
+                const espera = Math.max(0, 900 - (Date.now() - inicio));
                 setTimeout(function () {
-                    document.querySelector(".loader").classList.add("hidden");
-                }, 2000);
-            });
-        }
+                    loader.classList.add("hidden");
+                    setTimeout(function () { loader.remove(); }, 800);
+                }, espera);
+            }
+            if (document.readyState === "complete") ocultar();
+            else window.addEventListener("load", ocultar);
+        })();
     </script>
 
     <script>

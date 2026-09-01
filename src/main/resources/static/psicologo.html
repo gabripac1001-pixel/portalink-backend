@@ -34,7 +34,7 @@
 
         <!-- ================= CITAS ================= -->
         <section id="seccionCitas">
-            <p class="panel-texto">Solicitudes de cita de los estudiantes y gestión de la agenda.</p>
+            <p class="panel-texto">Tu agenda de orientación, día por día.</p>
 
             <div class="filtros">
                 <button class="filtro-btn activo" data-estado="SOLICITADA" type="button">Solicitudes</button>
@@ -44,8 +44,9 @@
                 <button class="filtro-btn" data-estado="" type="button">Todas</button>
             </div>
 
-            <p id="sinResultados" class="panel-texto" hidden>No hay citas en esta categoría.</p>
-            <ul id="listaCitas" class="citas-lista"></ul>
+            <p id="citasResumen" class="agenda-resumen" hidden></p>
+            <p id="sinResultados" class="agenda-vacia" hidden></p>
+            <div id="listaCitas" class="agenda"></div>
         </section>
 
         <!-- ============= CUESTIONARIOS ============= -->
@@ -132,7 +133,15 @@
         // ===================== CITAS =====================
         const listaCitas = document.querySelector("#listaCitas");
         const sinResultados = document.querySelector("#sinResultados");
+        const citasResumen = document.querySelector("#citasResumen");
         let estadoActual = "SOLICITADA";
+
+        const ESTADO_INFO = {
+            SOLICITADA: { clave: "solicitada", etiqueta: "Pendiente por confirmar" },
+            ACEPTADA:   { clave: "aceptada",   etiqueta: "Confirmada" },
+            FINALIZADA: { clave: "finalizada", etiqueta: "Atención realizada" },
+            CANCELADA:  { clave: "cancelada",  etiqueta: "Cancelada" },
+        };
 
         function accionesCita(c) {
             const botones = [];
@@ -146,46 +155,121 @@
             return botones;
         }
 
+        function iniciales(nombre) {
+            const p = (nombre || "?").trim().split(/\s+/);
+            const a = (p[0] || "?").charAt(0);
+            const b = p.length > 1 ? p[1].charAt(0) : "";
+            return (a + b).toUpperCase();
+        }
+
+        function fmtDia(fechaISO) {
+            const [a, m, d] = fechaISO.split("-").map(Number);
+            const fecha = new Date(a, m - 1, d);
+            const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+            const dif = Math.round((fecha - hoy) / 86400000);
+            let texto = fecha.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" });
+            texto = texto.charAt(0).toUpperCase() + texto.slice(1);
+            let marca = "";
+            if (dif === 0) marca = "Hoy";
+            else if (dif === 1) marca = "Mañana";
+            else if (dif === -1) marca = "Ayer";
+            return { texto, marca, pasado: dif < 0 };
+        }
+
         async function cargarCitas() {
             listaCitas.innerHTML = "";
             sinResultados.hidden = true;
+            citasResumen.hidden = true;
             try {
-                const citas = await psicoListarCitas(estadoActual);
-                sinResultados.hidden = citas.length > 0;
-                for (const c of citas) {
-                    const li = document.createElement("li");
-                    li.className = "cita-item";
-                    const info = document.createElement("div");
-                    info.className = "cita-info";
-                    info.innerHTML =
-                        '<b>' + c.fecha + ' · ' + c.hora.slice(0, 5) + '</b> ' + badge(c.estado) +
-                        '<p class="cita-estudiante">' + escapar(c.estudianteNombre) +
-                        ' — grado ' + escapar(c.estudianteGrado || 'N/D') +
-                        ' (' + escapar(c.estudianteCodigo) + ')</p>' +
-                        (c.motivo ? '<p class="cita-motivo">Motivo: ' + escapar(c.motivo) + '</p>' : '');
-                    li.appendChild(info);
+                let citas = await psicoListarCitas(estadoActual);
 
-                    const zona = document.createElement("div");
-                    zona.className = "cita-acciones";
-                    for (const [accion, texto, clase] of accionesCita(c)) {
-                        const b = document.createElement("button");
-                        b.className = "accion-btn " + clase;
-                        b.textContent = texto;
-                        b.addEventListener("click", async function () {
-                            zona.querySelectorAll("button").forEach(x => x.disabled = true);
-                            try {
-                                await psicoAccionCita(c.id, accion);
-                                mostrarMensaje("Cita actualizada.", "ok");
-                                await cargarCitas();
-                            } catch (error) {
-                                mostrarMensaje(error.message, "error");
-                                await cargarCitas();
-                            }
-                        });
-                        zona.appendChild(b);
+                const historico = estadoActual === "FINALIZADA" || estadoActual === "CANCELADA";
+                citas = citas.slice().sort((x, y) => {
+                    const cmp = (x.fecha + x.hora).localeCompare(y.fecha + y.hora);
+                    return historico ? -cmp : cmp;
+                });
+
+                if (!citas.length) {
+                    sinResultados.hidden = false;
+                    sinResultados.textContent = estadoActual === "SOLICITADA"
+                        ? "No hay solicitudes pendientes. Todo al día."
+                        : "No hay citas en esta categoría.";
+                    return;
+                }
+
+                citasResumen.hidden = false;
+                citasResumen.textContent = citas.length + (citas.length === 1 ? " cita" : " citas")
+                    + (estadoActual ? " · " + (ESTADO_INFO[estadoActual]?.etiqueta || estadoActual).toLowerCase() : "");
+
+                // Agrupar por fecha, respetando el orden ya calculado.
+                const grupos = [];
+                const indice = new Map();
+                for (const c of citas) {
+                    if (!indice.has(c.fecha)) {
+                        indice.set(c.fecha, grupos.length);
+                        grupos.push({ fecha: c.fecha, citas: [] });
                     }
-                    li.appendChild(zona);
-                    listaCitas.appendChild(li);
+                    grupos[indice.get(c.fecha)].citas.push(c);
+                }
+
+                for (const g of grupos) {
+                    const dia = fmtDia(g.fecha);
+                    const bloque = document.createElement("div");
+                    bloque.className = "dia-grupo";
+
+                    const cab = document.createElement("div");
+                    cab.className = "dia-cabecera" + (dia.pasado ? " es-pasado" : "");
+                    cab.innerHTML = '<span>' + escapar(dia.texto) + '</span>' +
+                        (dia.marca ? '<span class="dia-chip">' + dia.marca + '</span>' : '');
+                    bloque.appendChild(cab);
+
+                    for (const c of g.citas) {
+                        const info = ESTADO_INFO[c.estado] || { clave: "", etiqueta: c.estado };
+                        const card = document.createElement("article");
+                        card.className = "agenda-cita es-" + info.clave;
+
+                        const hora = document.createElement("div");
+                        hora.className = "agenda-hora";
+                        hora.innerHTML = '<span class="agenda-hora-num">' + c.hora.slice(0, 5) + '</span>' +
+                            '<span class="agenda-hora-dur">30 min</span>';
+
+                        const cuerpo = document.createElement("div");
+                        cuerpo.className = "agenda-cuerpo";
+                        cuerpo.innerHTML =
+                            '<div class="agenda-alumno">' +
+                            '<span class="agenda-avatar">' + escapar(iniciales(c.estudianteNombre)) + '</span>' +
+                            '<div><b>' + escapar(c.estudianteNombre) + '</b>' +
+                            '<p class="agenda-meta">Grado ' + escapar(c.estudianteGrado || "N/D") +
+                            ' · ' + escapar(c.estudianteCodigo) + '</p></div>' +
+                            '<span class="badge badge-' + info.clave + '">' + c.estado + '</span>' +
+                            '</div>' +
+                            (c.motivo ? '<p class="agenda-motivo">' + escapar(c.motivo) + '</p>' : '');
+
+                        const zona = document.createElement("div");
+                        zona.className = "agenda-acciones";
+                        for (const [accion, texto, clase] of accionesCita(c)) {
+                            const b = document.createElement("button");
+                            b.className = "accion-btn " + clase;
+                            b.textContent = texto;
+                            b.addEventListener("click", async function () {
+                                zona.querySelectorAll("button").forEach(x => x.disabled = true);
+                                try {
+                                    await psicoAccionCita(c.id, accion);
+                                    mostrarMensaje("Cita actualizada.", "ok");
+                                    await cargarCitas();
+                                } catch (error) {
+                                    mostrarMensaje(error.message, "error");
+                                    await cargarCitas();
+                                }
+                            });
+                            zona.appendChild(b);
+                        }
+                        if (zona.children.length) cuerpo.appendChild(zona);
+
+                        card.append(hora, cuerpo);
+                        bloque.appendChild(card);
+                    }
+                    listaCitas.appendChild(bloque);
                 }
             } catch (error) {
                 if (sesionInvalida(error)) { cerrarSesion(); window.location.href = "index.html"; return; }

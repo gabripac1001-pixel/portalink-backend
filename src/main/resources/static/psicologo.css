@@ -319,3 +319,204 @@
         min-width: 120px;
     }
 }
+
+/* ============================================================
+   Agenda visual de citas del orientador
+   ============================================================ */
+
+.agenda-resumen {
+    font-size: 13px;
+    color: var(--tinta-suave);
+    margin-bottom: 14px;
+}
+
+.agenda-vacia {
+    padding: 28px 20px;
+    text-align: center;
+    color: var(--tinta-suave);
+    font-size: 14.5px;
+    background-color: var(--superficie);
+    border: 1px dashed var(--linea-fuerte);
+    border-radius: var(--radio);
+}
+
+.agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.dia-grupo {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dia-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid var(--linea);
+    font-family: var(--fuente-titulo);
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--verde-oscuro);
+}
+
+.dia-cabecera.es-pasado {
+    color: var(--tinta-suave);
+    opacity: .85;
+}
+
+.dia-chip {
+    font-family: var(--fuente-texto);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--verde);
+    background-color: var(--sage);
+    border-radius: var(--pill);
+    padding: 2px 9px;
+}
+
+/* --- Tarjeta de cita --- */
+.agenda-cita {
+    --acc: var(--linea-fuerte);
+    display: flex;
+    background-color: var(--superficie);
+    border: 1px solid var(--linea);
+    border-left: 4px solid var(--acc);
+    border-radius: var(--radio-sm);
+    overflow: hidden;
+    box-shadow: var(--sombra-sm);
+    transition: box-shadow .16s ease, transform .16s ease;
+}
+
+.agenda-cita:hover {
+    box-shadow: var(--sombra);
+    transform: translateY(-1px);
+}
+
+.agenda-cita.es-solicitada { --acc: #d9a72a; }
+.agenda-cita.es-aceptada   { --acc: var(--verde); }
+.agenda-cita.es-finalizada { --acc: #3d6b8e; }
+.agenda-cita.es-cancelada  { --acc: #c0504a; }
+
+.agenda-hora {
+    flex-shrink: 0;
+    width: 84px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 16px 8px;
+    background-color: var(--superficie-2);
+    background-color: color-mix(in srgb, var(--acc) 12%, #fff);
+    border-right: 1px solid var(--linea);
+}
+
+.agenda-hora-num {
+    font-family: var(--fuente-titulo);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--verde-oscuro);
+    line-height: 1;
+}
+
+.agenda-hora-dur {
+    font-size: 10.5px;
+    color: var(--tinta-suave);
+    letter-spacing: .02em;
+}
+
+.agenda-cuerpo {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 16px;
+}
+
+.agenda-alumno {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.agenda-avatar {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--sage);
+    color: var(--verde-oscuro);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.agenda-alumno > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.agenda-alumno b {
+    display: block;
+    font-size: 15px;
+    color: var(--tinta);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.agenda-meta {
+    font-size: 12.5px;
+    color: var(--tinta-suave);
+    margin-top: 2px;
+}
+
+.agenda-alumno .badge {
+    flex-shrink: 0;
+}
+
+.agenda-motivo {
+    margin-top: 12px;
+    padding: 10px 12px 10px 14px;
+    border-left: 3px solid var(--sage-borde);
+    background-color: var(--superficie-2);
+    border-radius: 0 var(--radio-sm) var(--radio-sm) 0;
+    font-size: 13.5px;
+    color: var(--tinta);
+    word-break: break-word;
+}
+
+.agenda-acciones {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+@media (max-width: 560px) {
+    .agenda-cita {
+        flex-direction: column;
+    }
+
+    .agenda-hora {
+        flex-direction: row;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 10px 16px;
+        border-right: none;
+        border-bottom: 1px solid var(--linea);
+    }
+
+    .agenda-hora-num { font-size: 18px; }
+
+    .agenda-acciones .accion-btn {
+        flex: 1;
+    }
+}
