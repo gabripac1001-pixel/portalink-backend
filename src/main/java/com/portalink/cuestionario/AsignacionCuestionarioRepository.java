@@ -1,6 +1,9 @@
 package com.portalink.cuestionario;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,4 +21,14 @@ public interface AsignacionCuestionarioRepository extends JpaRepository<Asignaci
     long countByCuestionarioId(Long cuestionarioId);
 
     long countByCuestionarioIdAndEstado(Long cuestionarioId, EstadoAsignacion estado);
+
+    long countByEstado(EstadoAsignacion estado);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Respuesta r where r.asignacion.cuestionario.id = :cuestionarioId")
+    void borrarRespuestasDeCuestionario(@Param("cuestionarioId") Long cuestionarioId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from AsignacionCuestionario a where a.cuestionario.id = :cuestionarioId")
+    void borrarAsignacionesDeCuestionario(@Param("cuestionarioId") Long cuestionarioId);
 }

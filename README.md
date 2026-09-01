@@ -6,16 +6,18 @@ Plataforma de orientación psicológica escolar para la I.E. INEM José Félix d
 - **Hito 2:** Módulo de citas (disponibilidad, solicitud, gestión por el psicólogo).
 - **Hito 3:** Módulo de cuestionarios (el psicólogo los crea y asigna; el estudiante los responde una vez).
 - **Hito 4:** Seguimiento — observaciones (privadas del psicólogo) y recomendaciones (visibles para el estudiante).
+- **Hito 5:** Panel de administrador — usuarios, estudiantes, psicólogos, horarios, cuestionarios y un resumen.
 
 ## Qué incluye
 
 - Backend **Spring Boot 3.3** (Java 17) con arquitectura por capas.
 - Base de datos **MySQL** (`portalink`): `usuarios`, `estudiantes`, `psicologos`, `horarios`, `citas`,
   `cuestionarios`, `preguntas`, `opciones_pregunta`, `asignaciones_cuestionario`, `respuestas`,
-  `observaciones`, `recomendaciones`.
+  `observaciones`, `recomendaciones`. (El Hito 5 no agrega tablas: reutiliza las existentes.)
 - Autenticación con **JWT** y contraseñas cifradas con **BCrypt**; control de acceso por rol.
 - El frontend (HTML/CSS/JS) se sirve desde el propio backend en `http://localhost:8080`.
-- Al arrancar se crea solo el psicólogo `PSICO-001` / `Psico2026` con horario lunes a viernes 07:00–15:00.
+- Al arrancar se crean solo, si no existen: el psicólogo `PSICO-001` / `Psico2026` (horario lun-vie 07:00–15:00)
+  y el administrador `ADMIN-001` / `Admin2026`. Ambos configurables por variables de entorno.
 
 ## Requisitos ya instalados en este equipo
 
@@ -66,6 +68,12 @@ Ir a: **http://localhost:8080/index.html**
 - Pestaña **Estudiantes**: abre el seguimiento de un estudiante y registra observaciones
   (privadas) y recomendaciones (que el estudiante verá en su panel).
 
+**Como administrador:**
+- Inicia sesión con `ADMIN-001` / `Admin2026` -> `admin.html`.
+- Pestañas: **Resumen** (conteos), **Usuarios** (activar/desactivar, resetear contraseña),
+  **Estudiantes** (editar datos), **Psicólogos** (crear otro, renombrar, activar/desactivar,
+  editar horarios de atención) y **Cuestionarios** (activar/desactivar, eliminar).
+
 ## Despliegue
 
 Ver [`DESPLIEGUE.md`](DESPLIEGUE.md). Resumen: el backend (Java + MySQL) **no** corre en
@@ -81,8 +89,8 @@ No necesitan MySQL (usan una base H2 en memoria):
 .\mvnw.cmd test
 ```
 
-20 pruebas: `AuthFlowTest` (4), `CitasFlowTest` (6), `CuestionarioFlowTest` (5) y
-`SeguimientoFlowTest` (5).
+29 pruebas: `AuthFlowTest` (4), `CitasFlowTest` (6), `CuestionarioFlowTest` (5),
+`SeguimientoFlowTest` (5) y `AdminFlowTest` (9).
 
 ## Endpoints
 
@@ -116,6 +124,16 @@ No necesitan MySQL (usan una base H2 en memoria):
 | Psicólogo | `DELETE` | `/api/psicologo/recomendaciones/{id}` | Borrar recomendación |
 | Estudiante | `GET` | `/api/recomendaciones/mias` | Sus recomendaciones |
 | Estudiante | `POST` | `/api/recomendaciones/mias/{id}/marcar-leida` | Marcar una recomendación como leída |
+| Admin | `GET` | `/api/admin/resumen` | Conteos del sistema |
+| Admin | `GET` | `/api/admin/usuarios` | Todas las cuentas |
+| Admin | `POST` | `/api/admin/usuarios/{id}/activar` · `/desactivar` | Cambiar estado de una cuenta |
+| Admin | `POST` | `/api/admin/usuarios/{id}/reset-password` | `{ nuevaPassword }` |
+| Admin | `GET` · `PUT` | `/api/admin/estudiantes` · `/estudiantes/{id}` | Listar / editar datos de un estudiante |
+| Admin | `GET` · `POST` | `/api/admin/psicologos` | Listar / crear psicólogo |
+| Admin | `PUT` | `/api/admin/psicologos/{id}` | Renombrar psicólogo |
+| Admin | `GET` · `PUT` | `/api/admin/psicologos/{id}/horarios` | Ver / reemplazar horarios de atención |
+| Admin | `GET` | `/api/admin/cuestionarios` | Todos los cuestionarios |
+| Admin | `POST` · `DELETE` | `/api/admin/cuestionarios/{id}/activar` · `/desactivar` · `{id}` | Cambiar estado / eliminar |
 
 ## Estructura
 
@@ -132,10 +150,11 @@ src/main/java/com/portalink/
   cuestionario/ -> entidades (Cuestionario, Pregunta, OpcionPregunta, AsignacionCuestionario,
                    Respuesta), servicio, controllers (estudiante y psicólogo), DTOs
   seguimiento/  -> entidades (Observacion, Recomendacion), servicio, controllers, DTOs
+  admin/        -> AdminService + AdminController + DTOs (panel de administrador)
   common/       -> manejo uniforme de errores
 src/main/resources/
   application.properties  -> conexión a MySQL, JWT y duración de franja
   db/schema.sql           -> script de referencia para Workbench
-  static/                 -> frontend: index, newAccount, panel, psicologo,
+  static/                 -> frontend: index, newAccount, panel, psicologo, admin,
                              cuestionario, crear-cuestionario, seguimiento, api.js
 ```

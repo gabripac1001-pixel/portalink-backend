@@ -17,4 +17,6 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
     List<Cita> findByPsicologoIdAndEstadoOrderByFechaAscHoraAsc(Long psicologoId, EstadoCita estado);
 
     boolean existsByPsicologoIdAndSlotKey(Long psicologoId, String slotKey);
+
+    long countByEstado(EstadoCita estado);
 }

@@ -1,0 +1,125 @@
+.resumen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 14px;
+}
+
+.stat {
+    background-color: white;
+    border-radius: 16px;
+    padding: 18px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(47, 79, 62, 0.08);
+}
+
+.stat-num {
+    font-size: 26px;
+    font-weight: bold;
+    color: #2F4F3E;
+}
+
+.stat-lbl {
+    font-size: 12px;
+    color: #5b6b63;
+    margin-top: 4px;
+}
+
+.tabla-scroll {
+    overflow-x: auto;
+    background-color: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(47, 79, 62, 0.08);
+}
+
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.tabla th,
+.tabla td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid #eef2f1;
+    white-space: nowrap;
+}
+
+.tabla th {
+    color: #5b6b63;
+    font-size: 12px;
+    text-transform: uppercase;
+}
+
+.tabla tr:last-child td {
+    border-bottom: none;
+}
+
+.mini-accion {
+    height: 30px;
+    padding: 0 12px;
+    margin-right: 6px;
+    border: 1px solid #2F4F3E;
+    border-radius: 14px;
+    background-color: white;
+    color: #2F4F3E;
+    font-size: 12px;
+    font-family: "Inter", sans-serif;
+    cursor: pointer;
+}
+
+.mini-accion:hover {
+    background-color: #acdcc1;
+}
+
+.crear-box {
+    background-color: white;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(47, 79, 62, 0.08);
+}
+
+.crear-box summary {
+    cursor: pointer;
+    color: #2F4F3E;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.crear-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.campo {
+    flex: 1;
+    min-width: 140px;
+    padding: 10px 12px;
+    border: 1px solid #A8DADC;
+    border-radius: 12px;
+    font-family: "Inter", sans-serif;
+    font-size: 14px;
+}
+
+.fila-dia {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+.fila-dia label {
+    min-width: 110px;
+    cursor: pointer;
+}
+
+.fila-dia input[type="time"] {
+    padding: 6px 8px;
+    border: 1px solid #A8DADC;
+    border-radius: 10px;
+    font-family: "Inter", sans-serif;
+}

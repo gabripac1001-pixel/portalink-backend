@@ -73,8 +73,11 @@ function authHeaders(extra) {
 
 // Manda al usuario a la pagina que le corresponde segun su rol.
 function irAPanelSegunRol() {
-  if (rolActual() === "PSICOLOGO") {
+  const rol = rolActual();
+  if (rol === "PSICOLOGO") {
     window.location.href = "psicologo.html";
+  } else if (rol === "ADMIN") {
+    window.location.href = "admin.html";
   } else {
     window.location.href = "panel.html";
   }
@@ -390,3 +393,40 @@ async function marcarRecomendacionLeida(id) {
   }
   return respuesta.json();
 }
+
+// ================== Administrador ==================
+
+async function adminApi(ruta, opciones) {
+  const conf = Object.assign({ headers: authHeaders() }, opciones || {});
+  if (opciones && opciones.body) {
+    conf.headers = authHeaders({ "Content-Type": "application/json" });
+    conf.body = JSON.stringify(opciones.body);
+  }
+  const respuesta = await fetch(API_BASE + "/api/admin" + ruta, conf);
+  if (!respuesta.ok) {
+    throw new Error(await leerError(respuesta, "La operacion no se pudo completar."));
+  }
+  if (respuesta.status === 204) return null;
+  return respuesta.json();
+}
+
+const adminResumen = () => adminApi("/resumen");
+const adminUsuarios = () => adminApi("/usuarios");
+const adminActivarUsuario = (id, activar) =>
+  adminApi("/usuarios/" + id + (activar ? "/activar" : "/desactivar"), { method: "POST" });
+const adminResetPassword = (id, nuevaPassword) =>
+  adminApi("/usuarios/" + id + "/reset-password", { method: "POST", body: { nuevaPassword } });
+const adminEstudiantes = () => adminApi("/estudiantes");
+const adminEditarEstudiante = (id, datos) =>
+  adminApi("/estudiantes/" + id, { method: "PUT", body: datos });
+const adminPsicologos = () => adminApi("/psicologos");
+const adminCrearPsicologo = (datos) => adminApi("/psicologos", { method: "POST", body: datos });
+const adminEditarPsicologo = (id, datos) =>
+  adminApi("/psicologos/" + id, { method: "PUT", body: datos });
+const adminHorarios = (id) => adminApi("/psicologos/" + id + "/horarios");
+const adminGuardarHorarios = (id, horarios) =>
+  adminApi("/psicologos/" + id + "/horarios", { method: "PUT", body: { horarios } });
+const adminCuestionarios = () => adminApi("/cuestionarios");
+const adminActivarCuestionario = (id, activar) =>
+  adminApi("/cuestionarios/" + id + (activar ? "/activar" : "/desactivar"), { method: "POST" });
+const adminBorrarCuestionario = (id) => adminApi("/cuestionarios/" + id, { method: "DELETE" });

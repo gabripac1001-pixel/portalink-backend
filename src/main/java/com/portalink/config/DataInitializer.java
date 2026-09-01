@@ -37,8 +37,15 @@ public class DataInitializer {
                                            HorarioRepository horarios,
                                            PasswordEncoder passwordEncoder,
                                            @Value("${portalink.seed.psicologo-codigo:PSICO-001}") String codigoPsicologo,
-                                           @Value("${portalink.seed.psicologo-password:Psico2026}") String clavePsicologo) {
+                                           @Value("${portalink.seed.psicologo-password:Psico2026}") String clavePsicologo,
+                                           @Value("${portalink.seed.admin-codigo:ADMIN-001}") String codigoAdmin,
+                                           @Value("${portalink.seed.admin-password:Admin2026}") String claveAdmin) {
         return args -> {
+            if (usuarios.findByCodigo(codigoAdmin).isEmpty()) {
+                usuarios.save(new Usuario(codigoAdmin, passwordEncoder.encode(claveAdmin), Rol.ADMIN));
+                log.info("Creando cuenta de administrador con codigo {}", codigoAdmin);
+            }
+
             Usuario cuenta = usuarios.findByCodigo(codigoPsicologo).orElseGet(() -> {
                 Usuario nueva = new Usuario(
                         codigoPsicologo,

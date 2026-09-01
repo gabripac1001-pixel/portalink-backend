@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portalink - Administración</title>
+    <link rel="stylesheet" href="psicologo.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+
+<body>
+
+    <header class="panel-header">
+        <img src="portalink_logo.png" alt="Portalink" class="panel-logo">
+        <div class="header-right">
+            <span id="nombreAdmin" class="nombre-psico"></span>
+            <button id="btnSalir" class="salir-button" type="button">Cerrar sesión</button>
+        </div>
+    </header>
+
+    <main class="panel-main">
+        <h1 class="panel-titulo">Panel de administración</h1>
+
+        <div class="tabs">
+            <button class="tab-btn activo" data-tab="resumen" type="button">Resumen</button>
+            <button class="tab-btn" data-tab="usuarios" type="button">Usuarios</button>
+            <button class="tab-btn" data-tab="estudiantes" type="button">Estudiantes</button>
+            <button class="tab-btn" data-tab="psicologos" type="button">Psicólogos</button>
+            <button class="tab-btn" data-tab="cuestionarios" type="button">Cuestionarios</button>
+        </div>
+
+        <p id="mensaje" class="mensaje" hidden></p>
+
+        <section id="sec-resumen"><div id="resumen" class="resumen-grid"></div></section>
+
+        <section id="sec-usuarios" hidden>
+            <p class="panel-texto">Cuentas del sistema. Puedes activarlas, desactivarlas o cambiarles la contraseña.</p>
+            <div class="tabla-scroll"><table class="tabla" id="tablaUsuarios"></table></div>
+        </section>
+
+        <section id="sec-estudiantes" hidden>
+            <p class="panel-texto">Datos de los estudiantes. Usa "Editar" para corregirlos.</p>
+            <div class="tabla-scroll"><table class="tabla" id="tablaEstudiantes"></table></div>
+        </section>
+
+        <section id="sec-psicologos" hidden>
+            <p class="panel-texto">Psicoorientadores. Puedes crear otro y editar su horario de atención.</p>
+            <details class="crear-box">
+                <summary>+ Crear psicólogo</summary>
+                <div class="crear-form">
+                    <input class="campo" id="npCodigo" placeholder="Código">
+                    <input class="campo" id="npPassword" type="password" placeholder="Contraseña (mín. 6)">
+                    <input class="campo" id="npNombre" placeholder="Nombre completo">
+                    <button class="accion-btn btn-aceptar" id="btnCrearPsico" type="button">Crear</button>
+                </div>
+            </details>
+            <ul id="listaPsicologos" class="citas-lista"></ul>
+        </section>
+
+        <section id="sec-cuestionarios" hidden>
+            <p class="panel-texto">Todos los cuestionarios del sistema.</p>
+            <p id="sinCuestionarios" class="panel-texto" hidden>No hay cuestionarios.</p>
+            <ul id="listaCuestionarios" class="citas-lista"></ul>
+        </section>
+    </main>
+
+    <script src="api.js"></script>
+    <script>
+        if (!obtenerToken()) window.location.href = "index.html";
+        if (rolActual() !== "ADMIN") window.location.href = "index.html";
+
+        document.querySelector("#nombreAdmin").textContent = "Administrador";
+        document.querySelector("#btnSalir").addEventListener("click", () => {
+            cerrarSesion(); window.location.href = "index.html";
+        });
+
+        const mensaje = document.querySelector("#mensaje");
+        function msg(texto, tipo) {
+            mensaje.textContent = texto;
+            mensaje.className = "mensaje " + (tipo === "ok" ? "mensaje-ok" : "mensaje-error");
+            mensaje.hidden = false;
+            if (tipo === "ok") setTimeout(() => { mensaje.hidden = true; }, 3500);
+        }
+        function esc(t) { const d = document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
+
+        const DIAS = { MONDAY: "Lunes", TUESDAY: "Martes", WEDNESDAY: "Miércoles", THURSDAY: "Jueves", FRIDAY: "Viernes" };
+
+        // --- Pestañas ---
+        const secciones = ["resumen", "usuarios", "estudiantes", "psicologos", "cuestionarios"];
+        const cargadores = {
+            resumen: cargarResumen, usuarios: cargarUsuarios, estudiantes: cargarEstudiantes,
+            psicologos: cargarPsicologos, cuestionarios: cargarCuestionarios
+        };
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                document.querySelectorAll(".tab-btn").forEach(x => x.classList.remove("activo"));
+                btn.classList.add("activo");
+                const tab = btn.dataset.tab;
+                secciones.forEach(s => document.querySelector("#sec-" + s).hidden = s !== tab);
+                cargadores[tab]();
+            });
+        });
+
+        // --- Resumen ---
+        async function cargarResumen() {
+            const cont = document.querySelector("#resumen");
+            cont.innerHTML = "Cargando...";
+            try {
+                const r = await adminResumen();
+                const tarjeta = (n, t) => '<div class="stat"><div class="stat-num">' + n + '</div><div class="stat-lbl">' + t + '</div></div>';
+                cont.innerHTML =
+                    tarjeta(r.estudiantes, "Estudiantes") +
+                    tarjeta(r.psicologos, "Psicólogos") +
+                    tarjeta(r.usuariosActivos, "Cuentas activas") +
+                    tarjeta(r.usuariosInactivos, "Cuentas inactivas") +
+                    tarjeta(r.citasPorEstado.SOLICITADA, "Citas solicitadas") +
+                    tarjeta(r.citasPorEstado.ACEPTADA, "Citas aceptadas") +
+                    tarjeta(r.citasPorEstado.FINALIZADA, "Citas finalizadas") +
+                    tarjeta(r.citasPorEstado.CANCELADA, "Citas canceladas") +
+                    tarjeta(r.cuestionariosActivos + "/" + r.cuestionariosTotal, "Cuestionarios activos") +
+                    tarjeta(r.asignacionesRespondidas + "/" + (r.asignacionesRespondidas + r.asignacionesPendientes), "Cuestionarios respondidos") +
+                    tarjeta(r.recomendacionesLeidas + "/" + r.recomendacionesTotal, "Recomendaciones leídas") +
+                    tarjeta(r.observaciones, "Observaciones");
+            } catch (e) { cont.innerHTML = ""; msg(e.message, "error"); }
+        }
+
+        // --- Usuarios ---
+        async function cargarUsuarios() {
+            const t = document.querySelector("#tablaUsuarios");
+            t.innerHTML = "<tr><td>Cargando...</td></tr>";
+            try {
+                const us = await adminUsuarios();
+                t.innerHTML = "<tr><th>Código</th><th>Rol</th><th>Nombre</th><th>Estado</th><th>Acciones</th></tr>";
+                for (const u of us) {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML =
+                        "<td>" + esc(u.codigo) + "</td><td>" + u.rol + "</td><td>" + esc(u.nombre) + "</td>" +
+                        '<td>' + (u.activo ? '<span class="badge badge-aceptada">Activa</span>' : '<span class="badge badge-cancelada">Inactiva</span>') + '</td>';
+                    const td = document.createElement("td");
+                    const bToggle = document.createElement("button");
+                    bToggle.className = "mini-accion";
+                    bToggle.textContent = u.activo ? "Desactivar" : "Activar";
+                    bToggle.addEventListener("click", async () => {
+                        try { await adminActivarUsuario(u.id, !u.activo); msg("Listo.", "ok"); cargarUsuarios(); }
+                        catch (e) { msg(e.message, "error"); }
+                    });
+                    const bPass = document.createElement("button");
+                    bPass.className = "mini-accion";
+                    bPass.textContent = "Contraseña";
+                    bPass.addEventListener("click", async () => {
+                        const np = prompt("Nueva contraseña para " + u.codigo + " (mín. 6 caracteres):");
+                        if (!np) return;
+                        try { await adminResetPassword(u.id, np); msg("Contraseña actualizada.", "ok"); }
+                        catch (e) { msg(e.message, "error"); }
+                    });
+                    td.append(bToggle, bPass);
+                    tr.appendChild(td);
+                    t.appendChild(tr);
+                }
+            } catch (e) { t.innerHTML = ""; msg(e.message, "error"); }
+        }
+
+        // --- Estudiantes ---
+        async function cargarEstudiantes() {
+            const t = document.querySelector("#tablaEstudiantes");
+            t.innerHTML = "<tr><td>Cargando...</td></tr>";
+            try {
+                const es = await adminEstudiantes();
+                t.innerHTML = "<tr><th>Código</th><th>Nombre</th><th>Grado</th><th>Teléfono</th><th>Nacimiento</th><th></th></tr>";
+                for (const e of es) {
+                    const tr = document.createElement("tr");
+                    tr.innerHTML =
+                        "<td>" + esc(e.codigo) + "</td><td>" + esc(e.nombreCompleto) + "</td><td>" + esc(e.grado || "—") +
+                        "</td><td>" + esc(e.telefono || "—") + "</td><td>" + esc(e.fechaNacimiento || "—") + "</td>";
+                    const td = document.createElement("td");
+                    const b = document.createElement("button");
+                    b.className = "mini-accion";
+                    b.textContent = "Editar";
+                    b.addEventListener("click", () => editarEstudiante(e));
+                    td.appendChild(b);
+                    tr.appendChild(td);
+                    t.appendChild(tr);
+                }
+            } catch (e) { t.innerHTML = ""; msg(e.message, "error"); }
+        }
+
+        async function editarEstudiante(e) {
+            const nombre = prompt("Nombre completo:", e.nombreCompleto);
+            if (nombre === null) return;
+            const grado = prompt("Grado:", e.grado || "");
+            const telefono = prompt("Teléfono:", e.telefono || "");
+            const fecha = prompt("Fecha de nacimiento (AAAA-MM-DD):", e.fechaNacimiento || "");
+            try {
+                await adminEditarEstudiante(e.id, {
+                    nombreCompleto: nombre.trim(),
+                    grado: grado ? grado.trim() : null,
+                    telefono: telefono ? telefono.trim() : null,
+                    fechaNacimiento: fecha ? fecha.trim() : null,
+                });
+                msg("Datos actualizados.", "ok");
+                cargarEstudiantes();
+            } catch (err) { msg(err.message, "error"); }
+        }
+
+        // --- Psicólogos ---
+        document.querySelector("#btnCrearPsico").addEventListener("click", async function () {
+            const codigo = document.querySelector("#npCodigo").value.trim();
+            const password = document.querySelector("#npPassword").value;
+            const nombreCompleto = document.querySelector("#npNombre").value.trim();
+            if (!codigo || !password || !nombreCompleto) { msg("Completa los tres campos.", "error"); return; }
+            try {
+                await adminCrearPsicologo({ codigo, password, nombreCompleto });
+                msg("Psicólogo creado.", "ok");
+                document.querySelector("#npCodigo").value = "";
+                document.querySelector("#npPassword").value = "";
+                document.querySelector("#npNombre").value = "";
+                cargarPsicologos();
+            } catch (e) { msg(e.message, "error"); }
+        });
+
+        async function cargarPsicologos() {
+            const ul = document.querySelector("#listaPsicologos");
+            ul.innerHTML = "";
+            try {
+                const ps = await adminPsicologos();
+                for (const p of ps) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    li.style.flexWrap = "wrap";
+                    li.innerHTML =
+                        '<div class="cita-info"><b>' + esc(p.nombreCompleto) + '</b> ' +
+                        (p.activo ? '<span class="badge badge-aceptada">Activo</span>' : '<span class="badge badge-cancelada">Inactivo</span>') +
+                        '<p class="cita-motivo">' + esc(p.codigo) + ' · ' + p.numHorarios + ' día(s) de atención</p></div>';
+                    const zona = document.createElement("div");
+                    zona.className = "cita-acciones";
+                    const bNombre = boton("Renombrar", "btn-finalizar", async () => {
+                        const n = prompt("Nuevo nombre:", p.nombreCompleto);
+                        if (!n) return;
+                        try { await adminEditarPsicologo(p.id, { nombreCompleto: n.trim() }); msg("Listo.", "ok"); cargarPsicologos(); }
+                        catch (e) { msg(e.message, "error"); }
+                    });
+                    const bEstado = boton(p.activo ? "Desactivar" : "Activar", "btn-cancelar", async () => {
+                        try { await adminActivarUsuario(p.usuarioId, !p.activo); msg("Listo.", "ok"); cargarPsicologos(); }
+                        catch (e) { msg(e.message, "error"); }
+                    });
+                    const bHor = boton("Horarios", "btn-aceptar", () => toggleHorarios(li, p));
+                    zona.append(bNombre, bEstado, bHor);
+                    const panel = document.createElement("div");
+                    panel.className = "cuestionario-panel";
+                    panel.hidden = true;
+                    li.append(zona, panel);
+                    ul.appendChild(li);
+                }
+            } catch (e) { msg(e.message, "error"); }
+        }
+
+        function boton(texto, clase, onClick) {
+            const b = document.createElement("button");
+            b.className = "accion-btn " + clase;
+            b.textContent = texto;
+            b.addEventListener("click", onClick);
+            return b;
+        }
+
+        async function toggleHorarios(li, p) {
+            const panel = li.querySelector(".cuestionario-panel");
+            if (!panel.hidden) { panel.hidden = true; return; }
+            panel.hidden = false;
+            panel.innerHTML = "Cargando...";
+            try {
+                const actuales = await adminHorarios(p.id);
+                const porDia = {};
+                actuales.forEach(h => porDia[h.diaSemana] = h);
+                panel.innerHTML =
+                    '<p class="panel-subtexto">Marca los días y ajusta las horas (lunes a viernes).</p>' +
+                    Object.keys(DIAS).map(d => {
+                        const h = porDia[d];
+                        return '<div class="fila-dia">' +
+                            '<label><input type="checkbox" data-dia="' + d + '" ' + (h ? "checked" : "") + '> ' + DIAS[d] + '</label>' +
+                            '<input type="time" data-ini="' + d + '" value="' + (h ? h.horaInicio.slice(0, 5) : "07:00") + '">' +
+                            '<input type="time" data-fin="' + d + '" value="' + (h ? h.horaFin.slice(0, 5) : "15:00") + '">' +
+                            '</div>';
+                    }).join("") +
+                    '<button class="accion-btn btn-aceptar" type="button">Guardar horarios</button>';
+                panel.querySelector("button").addEventListener("click", async () => {
+                    const horarios = [];
+                    for (const d of Object.keys(DIAS)) {
+                        if (panel.querySelector('[data-dia="' + d + '"]').checked) {
+                            horarios.push({
+                                diaSemana: d,
+                                horaInicio: panel.querySelector('[data-ini="' + d + '"]').value,
+                                horaFin: panel.querySelector('[data-fin="' + d + '"]').value,
+                            });
+                        }
+                    }
+                    try {
+                        await adminGuardarHorarios(p.id, horarios);
+                        msg("Horarios guardados.", "ok");
+                        panel.hidden = true;
+                        cargarPsicologos();
+                    } catch (e) { msg(e.message, "error"); }
+                });
+            } catch (e) { panel.innerHTML = '<p class="mensaje mensaje-error">' + esc(e.message) + '</p>'; }
+        }
+
+        // --- Cuestionarios ---
+        async function cargarCuestionarios() {
+            const ul = document.querySelector("#listaCuestionarios");
+            const vacio = document.querySelector("#sinCuestionarios");
+            ul.innerHTML = "";
+            try {
+                const cs = await adminCuestionarios();
+                vacio.hidden = cs.length > 0;
+                for (const c of cs) {
+                    const li = document.createElement("li");
+                    li.className = "cita-item";
+                    li.innerHTML =
+                        '<div class="cita-info"><b>' + esc(c.titulo) + '</b> ' +
+                        (c.activo ? '<span class="badge badge-aceptada">Activo</span>' : '<span class="badge badge-finalizada">Inactivo</span>') +
+                        '<p class="cita-motivo">' + c.numPreguntas + ' pregunta(s) · ' + c.numRespondidos + '/' + c.numAsignados +
+                        ' respondieron · creado por ' + esc(c.creadoPor) + '</p></div>';
+                    const zona = document.createElement("div");
+                    zona.className = "cita-acciones";
+                    zona.append(
+                        boton(c.activo ? "Desactivar" : "Activar", "btn-cancelar", async () => {
+                            try { await adminActivarCuestionario(c.id, !c.activo); cargarCuestionarios(); }
+                            catch (e) { msg(e.message, "error"); }
+                        }),
+                        boton("Eliminar", "btn-cancelar", async () => {
+                            if (!confirm('¿Eliminar "' + c.titulo + '" y todas sus respuestas? No se puede deshacer.')) return;
+                            try { await adminBorrarCuestionario(c.id); msg("Cuestionario eliminado.", "ok"); cargarCuestionarios(); }
+                            catch (e) { msg(e.message, "error"); }
+                        })
+                    );
+                    li.appendChild(zona);
+                    ul.appendChild(li);
+                }
+            } catch (e) { msg(e.message, "error"); }
+        }
+
+        cargarResumen();
+    </script>
+
+</body>
+
+</html>

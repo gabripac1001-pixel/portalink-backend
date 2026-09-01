@@ -57,6 +57,7 @@ public class SecurityConfig {
                                 "/*.css", "/*.js", "/*.png", "/*.gif", "/*.ico",
                                 "/favicon.ico", "/error"
                         ).permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/psicologo/**").hasRole("PSICOLOGO")
                         .requestMatchers("/api/citas/**").hasRole("ESTUDIANTE")
                         .requestMatchers("/api/cuestionarios/**").hasRole("ESTUDIANTE")

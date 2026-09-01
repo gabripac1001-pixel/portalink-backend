@@ -9,4 +9,6 @@ public interface RecomendacionRepository extends JpaRepository<Recomendacion, Lo
     List<Recomendacion> findByEstudianteIdOrderByCreadaEnDesc(Long estudianteId);
 
     List<Recomendacion> findByEstudianteUsuarioCodigoOrderByCreadaEnDesc(String codigo);
+
+    long countByLeidaTrue();
 }
