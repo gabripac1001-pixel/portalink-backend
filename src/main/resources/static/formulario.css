@@ -1,32 +1,27 @@
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    min-height: 100vh;
-    background-color: #f2f4f3;
-    font-family: "Inter", sans-serif;
-    color: #1c1c1c;
-}
+/* ===== Portalink · Páginas de formulario (responder y crear cuestionario) ===== */
 
 .form-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 16px 32px;
-    background-color: #2F4F3E;
+    gap: 14px;
+    padding: 14px clamp(16px, 5vw, 40px);
+    background-color: var(--verde);
+    box-shadow: 0 6px 20px -12px rgba(31, 42, 36, .5);
 }
 
 .form-logo {
-    width: 130px;
+    width: 128px;
     height: auto;
 }
 
 .volver-link {
-    color: white;
+    color: rgba(255, 255, 255, .92);
     font-size: 14px;
+    font-weight: 600;
     text-decoration: none;
 }
 
@@ -37,51 +32,45 @@ body {
 .form-main {
     display: flex;
     justify-content: center;
-    padding: 40px 20px;
+    padding: clamp(24px, 5vw, 48px) var(--gutter) 64px;
 }
 
 .form-card {
     width: 100%;
     max-width: 720px;
-    background-color: white;
-    border-radius: 20px;
-    padding: 36px;
-    box-shadow: 0 8px 24px rgba(47, 79, 62, 0.12);
+    background-color: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    padding: clamp(22px, 5vw, 40px);
+    animation: pl-surgir .5s cubic-bezier(.2, .7, .2, 1) both;
 }
 
 .form-titulo {
-    font-size: 24px;
-    color: #2F4F3E;
+    font-size: clamp(22px, 4.5vw, 28px);
     margin-bottom: 8px;
 }
 
 .form-descripcion {
-    font-size: 15px;
-    color: #5b6b63;
+    font-size: 14.5px;
+    color: var(--tinta-suave);
     margin-bottom: 24px;
 }
 
 .form-mensaje {
     margin-bottom: 20px;
-    padding: 10px 14px;
-    border-radius: 12px;
+    padding: 11px 15px;
+    border-radius: var(--radio-sm);
     font-size: 14px;
 }
 
-.form-ok {
-    color: #2F4F3E;
-    background-color: #acdcc1;
-}
+.form-ok    { color: var(--ok-tx);    background-color: var(--ok-bg); }
+.form-error { color: var(--error-tx); background-color: var(--error-bg); }
 
-.form-error {
-    color: #b00020;
-    background-color: #ffd9dd;
-}
-
-/* ---- Preguntas ---- */
+/* ---------- Preguntas ---------- */
 .pregunta {
-    padding: 16px 0;
-    border-bottom: 1px solid #eef2f1;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--linea);
 }
 
 .pregunta:last-of-type {
@@ -89,113 +78,166 @@ body {
 }
 
 .enunciado {
-    font-size: 15px;
-    font-weight: bold;
-    margin-bottom: 10px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--tinta);
+    margin-bottom: 12px;
 }
 
 .opcion {
-    display: block;
-    padding: 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border: 1px solid var(--linea);
+    border-radius: var(--radio-sm);
     font-size: 15px;
     cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+}
+
+.opcion:hover {
+    border-color: var(--sage-borde);
+    background-color: var(--superficie-2);
 }
 
 .opcion input,
 .escala-num input {
-    margin-right: 8px;
+    accent-color: var(--verde);
 }
 
 .escala {
     display: flex;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 .escala-num {
     display: inline-flex;
     align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid var(--linea);
+    border-radius: var(--pill);
     font-size: 15px;
     cursor: pointer;
+    transition: border-color .16s ease, background-color .16s ease;
+}
+
+.escala-num:hover {
+    border-color: var(--sage-borde);
+    background-color: var(--superficie-2);
 }
 
 .abierta {
     width: 100%;
-    padding: 12px 14px;
-    border: 1px solid #A8DADC;
-    border-radius: 14px;
-    font-family: "Inter", sans-serif;
+    padding: 13px 14px;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio-sm);
+    background-color: var(--superficie-2);
+    font-family: var(--fuente-texto);
     font-size: 15px;
     resize: vertical;
+    min-height: 84px;
+}
+
+.abierta:focus {
+    outline: none;
+    background-color: var(--superficie);
+    border-color: var(--verde);
+    box-shadow: 0 0 0 3px rgba(168, 218, 220, .45);
 }
 
 .respuesta-lectura {
     font-size: 15px;
-    color: #2F4F3E;
-    background-color: #f2f7f5;
-    border-radius: 12px;
-    padding: 10px 14px;
+    color: var(--verde-oscuro);
+    background-color: var(--sage);
+    border-radius: var(--radio-sm);
+    padding: 11px 14px;
 }
 
-/* ---- Botones ---- */
+/* ---------- Botones ---------- */
 .form-enviar,
 .form-secundario {
     margin-top: 22px;
     width: 100%;
-    height: 48px;
-    border: none;
-    border-radius: 20px;
-    background-color: #2F4F3E;
-    color: white;
+    height: 50px;
+    border: 1px solid transparent;
+    border-radius: var(--pill);
+    background-color: var(--verde);
+    color: #fff;
+    font-family: var(--fuente-texto);
     font-size: 16px;
-    font-family: "Inter", sans-serif;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
 
 .form-enviar:hover,
 .form-secundario:hover {
-    background-color: #447259;
+    background-color: var(--verde-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-sm);
 }
 
 .form-enviar:disabled {
-    opacity: 0.6;
+    opacity: .55;
     cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
 }
 
 .form-secundario {
-    background-color: white;
-    color: #2F4F3E;
-    border: 1px solid #2F4F3E;
+    background-color: transparent;
+    color: var(--verde);
+    border-color: var(--sage-borde);
 }
 
-/* ---- Crear cuestionario ---- */
+.form-secundario:hover {
+    background-color: var(--sage);
+    color: var(--verde-oscuro);
+}
+
+/* ---------- Crear cuestionario ---------- */
 .campo-label {
     display: block;
     font-size: 13px;
-    color: #5b6b63;
+    font-weight: 600;
+    color: var(--tinta-suave);
     margin: 16px 0 6px;
 }
 
 .campo-input,
 .campo-select {
     width: 100%;
-    padding: 12px 14px;
-    border: 1px solid #A8DADC;
-    border-radius: 14px;
-    font-family: "Inter", sans-serif;
+    padding: 13px 14px;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio-sm);
+    background-color: var(--superficie-2);
+    font-family: var(--fuente-texto);
     font-size: 15px;
-    background-color: white;
+}
+
+.campo-input:focus,
+.campo-select:focus {
+    outline: none;
+    background-color: var(--superficie);
+    border-color: var(--verde);
+    box-shadow: 0 0 0 3px rgba(168, 218, 220, .45);
 }
 
 .bloque-pregunta {
-    border: 1px solid #A8DADC;
-    border-radius: 16px;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio-sm);
     padding: 16px;
     margin-top: 16px;
+    background-color: var(--superficie-2);
 }
 
 .bloque-pregunta h3 {
     font-size: 15px;
-    color: #2F4F3E;
+    color: var(--verde-oscuro);
     margin-bottom: 4px;
 }
 
@@ -215,25 +257,36 @@ body {
 
 .mini-btn {
     height: 36px;
-    padding: 0 12px;
-    border: 1px solid #2F4F3E;
-    border-radius: 12px;
-    background-color: white;
-    color: #2F4F3E;
+    padding: 0 13px;
+    border: 1px solid var(--verde);
+    border-radius: var(--radio-sm);
+    background-color: var(--superficie);
+    color: var(--verde);
+    font-family: var(--fuente-texto);
     font-size: 13px;
-    font-family: "Inter", sans-serif;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color .16s ease;
 }
 
 .mini-btn:hover {
-    background-color: #acdcc1;
+    background-color: var(--sage);
 }
 
 .mini-btn.quitar {
-    border-color: #b00020;
-    color: #b00020;
+    border-color: var(--error-tx);
+    color: var(--error-tx);
 }
 
 .mini-btn.quitar:hover {
-    background-color: #ffd9dd;
+    background-color: var(--error-bg);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 520px) {
+    .form-logo { width: 108px; }
+
+    .opcion-fila {
+        flex-wrap: wrap;
+    }
 }

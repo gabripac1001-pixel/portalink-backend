@@ -4,266 +4,139 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Portalink</title>
-
+    <title>Portalink · Crear cuenta</title>
+    <link rel="icon" type="image/png" href="portalink_logo.png">
+    <link rel="stylesheet" href="theme.css">
     <link rel="stylesheet" href="newAccount.css">
-
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css">
-
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
 </head>
 
 <body>
 
-    <a href="#" class="back-button" onclick="goBack()">
-        <i class="material-icons">arrow_back</i>
-    </a>
+    <a href="#" class="back-button" onclick="goBack()" aria-label="Volver">←</a>
 
-    <div class="parallax-container">
-        <div class="parallax">
-            <img src="portalink5.png">
+    <header class="na-hero">
+        <img src="portalink5.png" alt="" class="na-hero-img">
+        <div class="na-hero-tapa"></div>
+        <div class="na-hero-texto">
+            <img src="portalink_logo.png" alt="Portalink" class="na-hero-logo">
+            <h1>Empieza en Portalink</h1>
+            <p>Crea una cuenta para tener un acceso más organizado a la orientación psicológica.</p>
         </div>
-    </div>
+    </header>
 
-    <h2 class="titleForm-newAccount">
-        Empieza en Portalink
-    </h2>
+    <main class="na-main">
+        <div class="na-card">
+            <h2 class="na-card-titulo">Tus datos</h2>
 
-    <h3 class="subtitleForm-newAccount">
-        Crea una cuenta para tener mejor acceso a una orientación psicologica
-    </h3>
+            <p id="registroError" class="registro-error" hidden></p>
 
-    <div class="account-section">
+            <div class="na-grid">
+                <div class="na-campo">
+                    <label for="newIDCardCode">Código de estudiante</label>
+                    <input class="form-input" id="newIDCardCode" type="text" placeholder="Ej: 2026-1105" required>
+                </div>
+                <div class="na-campo">
+                    <label for="newPassword">Contraseña</label>
+                    <input class="form-input" id="newPassword" type="password" placeholder="Mínimo 6 caracteres" required>
+                </div>
+                <div class="na-campo">
+                    <label for="newName">Nombre completo</label>
+                    <input class="form-input" id="newName" type="text" placeholder="Nombre y apellidos" required>
+                </div>
+                <div class="na-campo">
+                    <label for="newPhone">Teléfono</label>
+                    <input class="form-input" id="newPhone" type="text" placeholder="Opcional">
+                </div>
+                <div class="na-campo">
+                    <label for="newBirthday">Fecha de nacimiento</label>
+                    <input class="form-input" id="newBirthday" type="date" required>
+                </div>
+                <div class="na-campo">
+                    <label for="newGrade">Grado</label>
+                    <input class="form-input" id="newGrade" type="text" placeholder="Ej: 11-10" required>
+                </div>
+            </div>
 
-        <div class="Section1">
-
-            <h3 class="subtitleForm-newAccount">
-                Ingresa tu codigo de estudiante
-            </h3>
-
-            <input class="form-input" id="newIDCardCode" type="text"
-                placeholder="ingresa tu codigo de estudiante" required>
-
-            <h3 class="subtitleForm-newAccount">
-                Ingresa una contraseña
-            </h3>
-
-            <input class="form-input" id="newPassword" type="password"
-                placeholder="minimo 6 caracteres" required>
-
+            <button class="register-button" type="button" id="btnRegistrar">Crear cuenta</button>
         </div>
+    </main>
 
-        <div class="Section2">
+    <section class="Section4">
 
-            <h3 class="subtitleForm-newAccount">
-                Ingresa tu nombre completo
-            </h3>
-
-            <input class="form-input" id="newName" type="text"
-                placeholder="ingresa tu nombre completo" required>
-
-            <h3 class="subtitleForm-newAccount">
-                Ingresa tu numero de telefono
-            </h3>
-
-            <input class="form-input" id="newPhone" type="text"
-                placeholder="ingresa tu numero de telefono">
-
-        </div>
-
-        <div class="Section3">
-
-            <h3 class="subtitleForm-newAccount">
-                Ingresa tu fecha de nacimiento
-            </h3>
-
-            <input class="form-input" id="newBirthday" type="date" required>
-
-            <h3 class="subtitleForm-newAccount">
-                Ingresa tu grado
-            </h3>
-
-            <input class="form-input" id="newGrade" type="text" placeholder="Ej: 11-10" required>
-
-        </div>
-
-    </div>
-
-    <center>
-
-        <p id="registroError" class="registro-error" hidden></p>
-
-        <button class="register-button" type="button" id="btnRegistrar">
-            Registrate
-        </button>
-
-    </center>
-
-    <div class="parallax-container">
-        <div class="parallax">
-            <img src="portalink6.png">
-        </div>
-    </div>
-
-    <div class="Section4">
-
-        <div class="info-card">
-
+        <article class="info-card">
             <div class="card-header">
                 <div class="icon-circle">
-                    <i class="material-icons">track_changes</i>
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="12" cy="12" r="4.5"></circle>
+                        <circle cx="12" cy="12" r="0.6" fill="currentColor"></circle>
+                    </svg>
                 </div>
-
-                <h2>Nuestros Objetivos</h2>
+                <h2>Nuestros objetivos</h2>
             </div>
-
-
             <div class="card-content">
-
-                <h3>OBJETIVO GENERAL</h3>
-
-                <p>
-                    Implementar un sistema digital centralizado que
-                    <b>agilice y simplifique el agendamiento de citas</b>
-                    de orientación escolar, optimizando la planificación
-                    del tiempo y la gestión confidencial de casos.
-                </p>
-
+                <h3>Objetivo general</h3>
+                <p>Implementar un sistema digital centralizado que agilice el agendamiento de citas de
+                    orientación escolar y organice la gestión de los casos.</p>
             </div>
-
-
             <div class="specific">
-
-                <h4>OBJETIVOS ESPECÍFICOS</h4>
-
-                <p>
-                    ✓ <b>Automatizar agendas:</b> Proveer un calendario interactivo
-                    en tiempo real que reduzca las barreras de comunicación.
-                </p>
-
-                <p>
-                    ✓ <b>Optimizar control institucional:</b> Facilitar la gestión
-                    centralizada de horarios.
-                </p>
-
-                <p>
-                    ✓ <b>Fortalecer la privacidad:</b> Crear un canal seguro para
-                    solicitudes psicorientadoras.
-                </p>
-
+                <h4>Objetivos específicos</h4>
+                <p>✓ <b>Automatizar la agenda:</b> mostrar los horarios disponibles en tiempo real.</p>
+                <p>✓ <b>Centralizar la información:</b> reunir citas, cuestionarios y recomendaciones.</p>
+                <p>✓ <b>Cuidar la privacidad:</b> un canal ordenado y con acceso por roles.</p>
             </div>
+        </article>
 
-        </div>
-
-
-
-        <div class="info-card">
-
+        <article class="info-card">
             <div class="card-header">
-
                 <div class="icon-circle">
-                    <i class="material-icons">show_chart</i>
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 3v18h18"></path>
+                        <path d="M7 15l4-5 3 3 5-7"></path>
+                    </svg>
                 </div>
-
-                <h2>Alcance del Proyecto</h2>
-
+                <h2>Alcance del proyecto</h2>
             </div>
-
-
             <div class="card-content">
-
-                <h3>ALCANCE GENERAL</h3>
-
-                <p>
-                    El sistema abarca el diseño, desarrollo e implementación
-                    del portal PORTALINK para toda la comunidad educativa.
-                </p>
-
+                <h3>Alcance general</h3>
+                <p>Portalink abarca el diseño, desarrollo e implementación del portal para la comunidad
+                    educativa del INEM José Félix de Restrepo.</p>
             </div>
-
-
             <div class="specific">
-
-                <h4>ALCANCE ESPECÍFICO</h4>
-
-                <p>
-                    ✓ <b>Para estudiantes y padres:</b> Consultar perfiles,
-                    horarios y solicitar citas.
-                </p>
-
-                <p>
-                    ✓ <b>Para psicorientadores:</b> Gestionar agendas y casos.
-                </p>
-
-                <p>
-                    ✓ <b>Nivel sistema:</b> Notificaciones, almacenamiento
-                    y diseño responsive.
-                </p>
-
+                <h4>Alcance específico</h4>
+                <p>✓ <b>Estudiantes:</b> consultar horarios, solicitar citas y responder cuestionarios.</p>
+                <p>✓ <b>Orientador:</b> gestionar la agenda, el seguimiento y las recomendaciones.</p>
+                <p>✓ <b>Sistema:</b> almacenamiento organizado y diseño adaptable a móvil.</p>
             </div>
+        </article>
 
-        </div>
-
-
-
-        <div class="info-card">
-
+        <article class="info-card">
             <div class="card-header">
-
                 <div class="icon-circle">
-                    <i class="material-icons">security</i>
+                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"></path>
+                        <path d="M9 12l2 2 4-4"></path>
+                    </svg>
                 </div>
-
-                <h2>Seguridad del Sistema</h2>
-
+                <h2>Seguridad del sistema</h2>
             </div>
-
-
             <div class="card-content">
-
-                <h3>OBJETIVO GENERAL</h3>
-
-                <p>
-                    Garantizar la protección de información privada
-                    mediante controles digitales seguros.
-                </p>
-
+                <h3>Principio</h3>
+                <p>Garantizar la protección de la información privada mediante controles digitales y
+                    acceso separado por roles.</p>
             </div>
-
-
             <div class="specific">
-
-                <h4>CARACTERÍSTICAS</h4>
-
-                <p>
-                    ✓ Protección de datos personales.
-                </p>
-
-                <p>
-                    ✓ Control de acceso por usuarios.
-                </p>
-
-                <p>
-                    ✓ Gestión segura de información.
-                </p>
-
+                <h4>Características</h4>
+                <p>✓ Protección de datos personales.</p>
+                <p>✓ Control de acceso por usuario y rol.</p>
+                <p>✓ Contraseñas cifradas y sesión con token.</p>
             </div>
+        </article>
 
-        </div>
-
-
-    </div>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const elems = document.querySelectorAll('.parallax');
-            M.Parallax.init(elems);
-        });
-    </script>
+    </section>
 
     <script>
         function goBack() {
@@ -273,9 +146,7 @@
     </script>
 
     <script src="api.js"></script>
-
     <script>
-        // --- Logica del formulario de registro ---
         const btnRegistrar = document.querySelector("#btnRegistrar");
         const registroError = document.querySelector("#registroError");
 
@@ -297,7 +168,7 @@
             };
 
             if (!datos.codigo || !datos.password || !datos.nombreCompleto || !datos.grado) {
-                mostrarError("Completa el codigo, la contraseña, el nombre y el grado.");
+                mostrarError("Completa el código, la contraseña, el nombre y el grado.");
                 return;
             }
             if (datos.password.length < 6) {
@@ -313,7 +184,7 @@
             } catch (error) {
                 mostrarError(error.message);
                 btnRegistrar.disabled = false;
-                btnRegistrar.textContent = "Registrate";
+                btnRegistrar.textContent = "Crear cuenta";
             }
         });
     </script>

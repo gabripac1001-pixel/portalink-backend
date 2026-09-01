@@ -155,6 +155,8 @@ src/main/java/com/portalink/
 src/main/resources/
   application.properties  -> conexión a MySQL, JWT y duración de franja
   db/schema.sql           -> script de referencia para Workbench
-  static/                 -> frontend: index, newAccount, panel, psicologo, admin,
+  static/                 -> frontend responsive: theme.css (sistema de diseño
+                             compartido: tokens, tipografía Fraunces + Inter),
+                             index, newAccount, panel, psicologo, admin,
                              cuestionario, crear-cuestionario, seguimiento, api.js
 ```

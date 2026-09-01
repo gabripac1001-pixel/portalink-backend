@@ -1,0 +1,209 @@
+/* ============================================================
+   Portalink · Sistema de diseño compartido
+   Direccion: "orientacion calida" — verde institucional, papel
+   crema, tipografia con caracter. Se enlaza ANTES del CSS de
+   cada pagina; define variables y estilos base reutilizables.
+   ============================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+    /* --- Colores --- */
+    --bg: #f4f2ea;
+    --superficie: #ffffff;
+    --superficie-2: #fbfaf4;
+    --tinta: #1f2a24;
+    --tinta-suave: #5c6b62;
+    --linea: #e5e9e2;
+    --linea-fuerte: #d6ddd4;
+
+    --verde: #2f4f3e;
+    --verde-hover: #3d6350;
+    --verde-oscuro: #22392d;
+    --sage: #dcebe1;
+    --sage-borde: #bcdcc9;
+    --menta: #a8dadc;
+
+    /* --- Estados --- */
+    --ok-bg: #dcefe1;
+    --ok-tx: #1f4d34;
+    --aviso-bg: #f8eac6;
+    --aviso-tx: #7a5b12;
+    --error-bg: #f6dcdc;
+    --error-tx: #9c2b2b;
+    --neutro-bg: #e2e7e3;
+    --neutro-tx: #45514b;
+
+    /* --- Forma --- */
+    --radio: 18px;
+    --radio-sm: 12px;
+    --radio-lg: 26px;
+    --pill: 999px;
+
+    /* --- Sombra --- */
+    --sombra-sm: 0 1px 2px rgba(31, 42, 36, .05);
+    --sombra: 0 1px 2px rgba(31, 42, 36, .04), 0 10px 30px -12px rgba(31, 42, 36, .16);
+    --sombra-alta: 0 2px 4px rgba(31, 42, 36, .05), 0 24px 48px -16px rgba(31, 42, 36, .22);
+
+    /* --- Tipografia --- */
+    --fuente-titulo: "Fraunces", "Iowan Old Style", Georgia, "Times New Roman", serif;
+    --fuente-texto: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    /* --- Medidas --- */
+    --ancho-max: 960px;
+    --gutter: clamp(16px, 4vw, 40px);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    min-height: 100vh;
+    font-family: var(--fuente-texto);
+    color: var(--tinta);
+    background-color: var(--bg);
+    background-image: radial-gradient(rgba(47, 79, 62, .04) 1px, transparent 1.2px);
+    background-size: 26px 26px;
+    background-attachment: fixed;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--fuente-titulo);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--verde-oscuro);
+}
+
+a {
+    color: var(--verde);
+}
+
+img {
+    max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+    font-size: 100%;
+}
+
+:focus-visible {
+    outline: 2px solid var(--verde);
+    outline-offset: 2px;
+}
+
+/* ---------- Utilidades compartidas ---------- */
+
+.pl-tarjeta {
+    background-color: var(--superficie);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    padding: clamp(20px, 4vw, 32px);
+}
+
+/* Botones base (los .btn-* de las paginas heredan de aqui donde aplica) */
+.pl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    padding: 0 22px;
+    border: 1px solid transparent;
+    border-radius: var(--pill);
+    background-color: var(--verde);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.pl-btn:hover {
+    background-color: var(--verde-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-sm);
+}
+
+.pl-btn:active {
+    transform: translateY(0);
+}
+
+.pl-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.pl-btn--ghost {
+    background-color: transparent;
+    color: var(--verde);
+    border-color: var(--sage-borde);
+}
+
+.pl-btn--ghost:hover {
+    background-color: var(--sage);
+}
+
+/* Insignias de estado */
+.badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: var(--pill);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    font-family: var(--fuente-texto);
+    vertical-align: middle;
+}
+
+.badge-solicitada { background-color: var(--aviso-bg); color: var(--aviso-tx); }
+.badge-aceptada   { background-color: var(--ok-bg);    color: var(--ok-tx); }
+.badge-cancelada  { background-color: var(--error-bg); color: var(--error-tx); }
+.badge-finalizada { background-color: var(--neutro-bg); color: var(--neutro-tx); }
+
+/* Mensajes / avisos */
+.pl-aviso {
+    padding: 12px 16px;
+    border-radius: var(--radio-sm);
+    font-size: 14px;
+}
+
+.pl-aviso--ok    { background-color: var(--ok-bg);    color: var(--ok-tx); }
+.pl-aviso--error { background-color: var(--error-bg); color: var(--error-tx); }
+
+/* ---------- Animacion de entrada ---------- */
+@keyframes pl-surgir {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+}
+
+.pl-surge {
+    animation: pl-surgir .55s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

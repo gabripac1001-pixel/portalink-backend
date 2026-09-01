@@ -1,116 +1,49 @@
+/* ===== Portalink · Pantalla de inicio de sesion ===== */
+
 .container {
     display: grid;
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: 1.1fr 1fr;
     min-height: 100vh;
 }
 
-.form-title {
-    display: flex;
-    justify-content: flex-start;
-    font-family: "Inter", sans-serif;
-    margin-bottom: 30px;
-}
-
-.form-input {
-    width: 550px;
-    height: 60px;
-    padding: 10px;
-    border-radius: 20px;
-    margin-bottom: 20px;
-    border: 1px solid black;
-}
-
-.form-input:hover {
-    border-color: #A8DADC;
-}
-
-.right {
-    display: flex;
-    padding-left: 40px;
-    padding-top: 100px;
-    background-color: white;
-
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-.login-button {
-    width: 550px;
-    height: 60px;
-    border-radius: 20px;
-    background-color: #2F4F3E;
-    border: 1px;
-    font-size: 20px;
-    font-family: "Inter", sans-serif;
-    color: white;
-    cursor: pointer;
-    margin-bottom: 15px;
-}
-
-.login-button:hover {
-    background-color: #447259;
-}
-
-.login-button:disabled {
-    cursor: not-allowed;
-    background-color: #2F4F3E;
-    opacity: 0.7;
-}
-
-.left {
-    background-color: #C0C0C0;
-}
-
-.forgot-password {
-    width: 550px;
-    height: 60px;
-    border-radius: 20px;
-    background-color: white;
-    border: 1px;
-    font-size: 15px;
-    font-family: "Inter", sans-serif;
-    color: black;
-    cursor: pointer;
-    margin-bottom: 30px;
-}
-
-.forgot-password:hover {
-    background-color: #acdcc1;
-}
-
-.register-button {
-    width: 550px;
-    height: 45px;
-    border-radius: 20px;
-    background-color: white;
-    border: 1px solid #2F4F3E;
-    font-size: 20px;
-    font-family: "Inter", sans-serif;
-    color: #2F4F3E;
-    cursor: pointer;
-}
-
-.register-button:hover {
-    background-color: #acdcc1;
-}
-
+/* ---------- Columna izquierda: imagen + marca ---------- */
 .left {
     position: relative;
-    height: 100vh;
     overflow: hidden;
+    background-color: var(--verde-oscuro);
+}
+
+.left::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: linear-gradient(175deg, rgba(34, 57, 45, .10) 0%, rgba(34, 57, 45, .30) 45%, rgba(34, 57, 45, .78) 100%);
+}
+
+.left::after {
+    content: "Orientación escolar, organizada.";
+    position: absolute;
+    left: clamp(20px, 4vw, 44px);
+    bottom: clamp(20px, 5vh, 48px);
+    z-index: 6;
+    max-width: 22ch;
+    color: #fff;
+    font-family: var(--fuente-titulo);
+    font-size: clamp(20px, 3.4vw, 34px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-shadow: 0 2px 20px rgba(0, 0, 0, .35);
 }
 
 .left .slide {
     position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transition: opacity 1s ease-in-out;
+    transition: opacity 1.4s ease-in-out;
 }
 
 .left .slide.active {
@@ -119,39 +52,170 @@
 
 .logo {
     position: absolute;
-    width: 150px;
+    top: clamp(18px, 3vw, 30px);
+    left: clamp(18px, 3vw, 30px);
+    width: clamp(112px, 12vw, 150px);
     height: auto;
     z-index: 10;
+    filter: drop-shadow(0 2px 10px rgba(0, 0, 0, .3));
+}
+
+/* ---------- Columna derecha: formulario ---------- */
+.right {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(28px, 6vw, 72px);
+    background-color: var(--superficie);
+}
+
+.form {
+    width: 100%;
+    max-width: 420px;
+    animation: pl-surgir .6s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.form form {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-title {
+    font-size: clamp(24px, 4vw, 30px);
+    margin-bottom: 26px;
+}
+
+.aviso {
+    background-color: var(--sage);
+    color: var(--verde-oscuro);
+    border-radius: var(--radio-sm);
+    padding: 11px 15px;
+    font-size: 14px;
+    margin-bottom: 18px;
+}
+
+.form-input {
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--linea-fuerte);
+    border-radius: var(--radio-sm);
+    background-color: var(--superficie-2);
+    font-size: 15px;
+    transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+
+.form-input::placeholder {
+    color: #9aa8a0;
+}
+
+.form-input:hover {
+    border-color: var(--sage-borde);
+}
+
+.form-input:focus {
+    outline: none;
+    background-color: var(--superficie);
+    border-color: var(--verde);
+    box-shadow: 0 0 0 3px rgba(168, 218, 220, .45);
+}
+
+.form-input + p {
+    margin: 0;
+}
+
+.form-error {
+    color: var(--error-tx);
+    background-color: var(--error-bg);
+    border-radius: var(--radio-sm);
+    padding: 10px 14px;
+    font-size: 13px;
+    margin-bottom: 14px;
+}
+
+.login-button {
+    width: 100%;
+    height: 52px;
+    border: none;
+    border-radius: var(--pill);
+    background-color: var(--verde);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.login-button:hover {
+    background-color: var(--verde-hover);
+    transform: translateY(-1px);
+    box-shadow: var(--sombra-sm);
+}
+
+.login-button:disabled {
+    cursor: not-allowed;
+    opacity: .55;
+    transform: none;
+    box-shadow: none;
+}
+
+.forgot-password {
+    width: 100%;
+    height: 42px;
+    border: none;
+    background: none;
+    color: var(--tinta-suave);
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: 18px;
+    transition: color .16s ease;
+}
+
+.forgot-password:hover {
+    color: var(--verde);
+    text-decoration: underline;
+}
+
+.register-button {
+    width: 100%;
+    height: 50px;
+    border: 1px solid var(--sage-borde);
+    border-radius: var(--pill);
+    background-color: transparent;
+    color: var(--verde);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .16s ease;
+}
+
+.register-button:hover {
+    background-color: var(--sage);
 }
 
 .copyright {
-    padding-top: 150px;
-    padding-left: 325px;
-    font-family: "Inter", sans-serif;
-    font-size: 10px;
-    color: #2F4F3E;
+    margin-top: 34px;
+    text-align: center;
+    font-family: var(--fuente-texto);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--tinta-suave);
 }
 
+/* ---------- Pantalla de carga ---------- */
 .loader {
     position: fixed;
-    top: 0;
-    left: 0;
-
-    width: 100%;
-    height: 100vh;
-
-    background: #2F4F3E;
-
+    inset: 0;
+    z-index: 999999;
     display: flex;
     justify-content: center;
     align-items: center;
-
-    z-index: 999999;
-
+    background: var(--verde-oscuro);
     opacity: 1;
     visibility: visible;
-
-    transition: opacity 0.8s ease, visibility 0.8s ease;
+    transition: opacity .8s ease, visibility .8s ease;
 }
 
 .loader.hidden {
@@ -160,29 +224,54 @@
 }
 
 .loader img {
-    width: 100%;
-    height: 100%;
-
-    object-fit: cover;
-}
-/* ---- Mensajes del formulario (agregado en el Hito 1) ---- */
-.form-error {
-    width: 550px;
-    max-width: 90%;
-    color: #b00020;
-    font-family: "Inter", sans-serif;
-    font-size: 14px;
-    margin-bottom: 12px;
+    width: min(46vw, 240px);
+    height: auto;
+    object-fit: contain;
+    animation: pl-latido 1.8s ease-in-out infinite;
 }
 
-.aviso {
-    width: 550px;
-    max-width: 90%;
-    color: #2F4F3E;
-    background-color: #acdcc1;
-    border-radius: 12px;
-    padding: 10px 14px;
-    font-family: "Inter", sans-serif;
-    font-size: 14px;
-    margin-bottom: 16px;
+@keyframes pl-latido {
+    0%, 100% { transform: scale(1); opacity: .92; }
+    50%      { transform: scale(1.05); opacity: 1; }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+    .container {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42vh 1fr;
+    }
+
+    .left::after {
+        font-size: clamp(19px, 5vw, 26px);
+    }
+}
+
+@media (max-width: 560px) {
+    .container {
+        grid-template-rows: 168px 1fr;
+    }
+
+    .left .slide {
+        filter: saturate(.9);
+    }
+
+    .left::after {
+        left: 18px;
+        bottom: 16px;
+        font-size: 17px;
+    }
+
+    .logo {
+        width: 96px;
+    }
+
+    .right {
+        padding: 26px 20px 40px;
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loader img { animation: none; }
 }
