@@ -34,19 +34,47 @@
 
         <!-- ================= CITAS ================= -->
         <section id="seccionCitas">
-            <p class="panel-texto">Tu agenda de orientación, día por día.</p>
+            <p class="panel-texto">Tu agenda de orientación.</p>
 
-            <div class="filtros">
-                <button class="filtro-btn activo" data-estado="SOLICITADA" type="button">Solicitudes</button>
-                <button class="filtro-btn" data-estado="ACEPTADA" type="button">Aceptadas</button>
-                <button class="filtro-btn" data-estado="FINALIZADA" type="button">Finalizadas</button>
-                <button class="filtro-btn" data-estado="CANCELADA" type="button">Canceladas</button>
-                <button class="filtro-btn" data-estado="" type="button">Todas</button>
+            <div class="vista-switch">
+                <button class="vista-btn activo" data-vista="lista" type="button">Lista</button>
+                <button class="vista-btn" data-vista="calendario" type="button">Calendario</button>
             </div>
 
-            <p id="citasResumen" class="agenda-resumen" hidden></p>
-            <p id="sinResultados" class="agenda-vacia" hidden></p>
-            <div id="listaCitas" class="agenda"></div>
+            <!-- Vista de lista (agenda día por día) -->
+            <div id="vistaLista">
+                <div class="filtros">
+                    <button class="filtro-btn activo" data-estado="SOLICITADA" type="button">Solicitudes</button>
+                    <button class="filtro-btn" data-estado="ACEPTADA" type="button">Aceptadas</button>
+                    <button class="filtro-btn" data-estado="FINALIZADA" type="button">Finalizadas</button>
+                    <button class="filtro-btn" data-estado="CANCELADA" type="button">Canceladas</button>
+                    <button class="filtro-btn" data-estado="" type="button">Todas</button>
+                </div>
+
+                <p id="citasResumen" class="agenda-resumen" hidden></p>
+                <p id="sinResultados" class="agenda-vacia" hidden></p>
+                <div id="listaCitas" class="agenda"></div>
+            </div>
+
+            <!-- Vista de calendario mensual -->
+            <div id="vistaCalendario" hidden>
+                <div class="cal-cabecera">
+                    <button id="calPrev" class="cal-nav" type="button" aria-label="Mes anterior">‹</button>
+                    <h3 id="calTitulo">—</h3>
+                    <button id="calNext" class="cal-nav" type="button" aria-label="Mes siguiente">›</button>
+                    <button id="calHoy" class="cal-hoy" type="button">Hoy</button>
+                </div>
+
+                <div class="cal-leyenda">
+                    <span><i class="pt pt-solicitada"></i> Pendiente</span>
+                    <span><i class="pt pt-aceptada"></i> Confirmada</span>
+                    <span><i class="pt pt-finalizada"></i> Finalizada</span>
+                    <span><i class="pt pt-cancelada"></i> Cancelada</span>
+                </div>
+
+                <div class="cal-grid" id="calGrid"></div>
+                <div id="calDia" class="cal-dia"></div>
+            </div>
         </section>
 
         <!-- ============= CUESTIONARIOS ============= -->
@@ -176,6 +204,54 @@
             return { texto, marca, pasado: dif < 0 };
         }
 
+        // Construye la tarjeta visual de una cita (se usa en la lista y en el calendario).
+        function tarjetaCita(c, refrescar) {
+            const info = ESTADO_INFO[c.estado] || { clave: "", etiqueta: c.estado };
+            const card = document.createElement("article");
+            card.className = "agenda-cita es-" + info.clave;
+
+            const hora = document.createElement("div");
+            hora.className = "agenda-hora";
+            hora.innerHTML = '<span class="agenda-hora-num">' + c.hora.slice(0, 5) + '</span>' +
+                '<span class="agenda-hora-dur">30 min</span>';
+
+            const cuerpo = document.createElement("div");
+            cuerpo.className = "agenda-cuerpo";
+            cuerpo.innerHTML =
+                '<div class="agenda-alumno">' +
+                '<span class="agenda-avatar">' + escapar(iniciales(c.estudianteNombre)) + '</span>' +
+                '<div><b>' + escapar(c.estudianteNombre) + '</b>' +
+                '<p class="agenda-meta">Grado ' + escapar(c.estudianteGrado || "N/D") +
+                ' · ' + escapar(c.estudianteCodigo) + '</p></div>' +
+                '<span class="badge badge-' + info.clave + '">' + c.estado + '</span>' +
+                '</div>' +
+                (c.motivo ? '<p class="agenda-motivo">' + escapar(c.motivo) + '</p>' : '');
+
+            const zona = document.createElement("div");
+            zona.className = "agenda-acciones";
+            for (const [accion, texto, clase] of accionesCita(c)) {
+                const b = document.createElement("button");
+                b.className = "accion-btn " + clase;
+                b.textContent = texto;
+                b.addEventListener("click", async function () {
+                    zona.querySelectorAll("button").forEach(x => x.disabled = true);
+                    try {
+                        await psicoAccionCita(c.id, accion);
+                        mostrarMensaje("Cita actualizada.", "ok");
+                        await refrescar();
+                    } catch (error) {
+                        mostrarMensaje(error.message, "error");
+                        await refrescar();
+                    }
+                });
+                zona.appendChild(b);
+            }
+            if (zona.children.length) cuerpo.appendChild(zona);
+
+            card.append(hora, cuerpo);
+            return card;
+        }
+
         async function cargarCitas() {
             listaCitas.innerHTML = "";
             sinResultados.hidden = true;
@@ -201,7 +277,6 @@
                 citasResumen.textContent = citas.length + (citas.length === 1 ? " cita" : " citas")
                     + (estadoActual ? " · " + (ESTADO_INFO[estadoActual]?.etiqueta || estadoActual).toLowerCase() : "");
 
-                // Agrupar por fecha, respetando el orden ya calculado.
                 const grupos = [];
                 const indice = new Map();
                 for (const c of citas) {
@@ -224,50 +299,7 @@
                     bloque.appendChild(cab);
 
                     for (const c of g.citas) {
-                        const info = ESTADO_INFO[c.estado] || { clave: "", etiqueta: c.estado };
-                        const card = document.createElement("article");
-                        card.className = "agenda-cita es-" + info.clave;
-
-                        const hora = document.createElement("div");
-                        hora.className = "agenda-hora";
-                        hora.innerHTML = '<span class="agenda-hora-num">' + c.hora.slice(0, 5) + '</span>' +
-                            '<span class="agenda-hora-dur">30 min</span>';
-
-                        const cuerpo = document.createElement("div");
-                        cuerpo.className = "agenda-cuerpo";
-                        cuerpo.innerHTML =
-                            '<div class="agenda-alumno">' +
-                            '<span class="agenda-avatar">' + escapar(iniciales(c.estudianteNombre)) + '</span>' +
-                            '<div><b>' + escapar(c.estudianteNombre) + '</b>' +
-                            '<p class="agenda-meta">Grado ' + escapar(c.estudianteGrado || "N/D") +
-                            ' · ' + escapar(c.estudianteCodigo) + '</p></div>' +
-                            '<span class="badge badge-' + info.clave + '">' + c.estado + '</span>' +
-                            '</div>' +
-                            (c.motivo ? '<p class="agenda-motivo">' + escapar(c.motivo) + '</p>' : '');
-
-                        const zona = document.createElement("div");
-                        zona.className = "agenda-acciones";
-                        for (const [accion, texto, clase] of accionesCita(c)) {
-                            const b = document.createElement("button");
-                            b.className = "accion-btn " + clase;
-                            b.textContent = texto;
-                            b.addEventListener("click", async function () {
-                                zona.querySelectorAll("button").forEach(x => x.disabled = true);
-                                try {
-                                    await psicoAccionCita(c.id, accion);
-                                    mostrarMensaje("Cita actualizada.", "ok");
-                                    await cargarCitas();
-                                } catch (error) {
-                                    mostrarMensaje(error.message, "error");
-                                    await cargarCitas();
-                                }
-                            });
-                            zona.appendChild(b);
-                        }
-                        if (zona.children.length) cuerpo.appendChild(zona);
-
-                        card.append(hora, cuerpo);
-                        bloque.appendChild(card);
+                        bloque.appendChild(tarjetaCita(c, cargarCitas));
                     }
                     listaCitas.appendChild(bloque);
                 }
@@ -285,6 +317,151 @@
                 estadoActual = btn.dataset.estado;
                 cargarCitas();
             });
+        });
+
+        // ===================== CALENDARIO MENSUAL =====================
+        const vistaLista = document.querySelector("#vistaLista");
+        const vistaCalendario = document.querySelector("#vistaCalendario");
+        const calGrid = document.querySelector("#calGrid");
+        const calDia = document.querySelector("#calDia");
+        const calTitulo = document.querySelector("#calTitulo");
+        const DIAS_CORTOS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+        let calRef = new Date();
+        calRef.setDate(1);
+        calRef.setHours(0, 0, 0, 0);
+        let calCitas = [];
+        let calDiaSel = null;
+
+        const pad2 = n => String(n).padStart(2, "0");
+        const isoLocal = d => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+
+        document.querySelectorAll(".vista-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".vista-btn").forEach(x => x.classList.remove("activo"));
+                btn.classList.add("activo");
+                const cal = btn.dataset.vista === "calendario";
+                vistaLista.hidden = cal;
+                vistaCalendario.hidden = !cal;
+                if (cal) cargarCalendario();
+            });
+        });
+
+        async function cargarCalendario() {
+            try {
+                calCitas = await psicoListarCitas("");
+            } catch (error) {
+                if (sesionInvalida(error)) { cerrarSesion(); window.location.href = "index.html"; return; }
+                mostrarMensaje(error.message, "error");
+                return;
+            }
+            renderCalendario();
+        }
+
+        async function refrescarCalendario() {
+            await cargarCalendario();
+            if (calDiaSel) seleccionarDia(calDiaSel);
+        }
+
+        function renderCalendario() {
+            const y = calRef.getFullYear();
+            const m = calRef.getMonth();
+            let titulo = calRef.toLocaleDateString("es-CO", { month: "long", year: "numeric" });
+            calTitulo.textContent = titulo.charAt(0).toUpperCase() + titulo.slice(1);
+
+            const primerDia = (new Date(y, m, 1).getDay() + 6) % 7; // 0 = lunes
+            const diasMes = new Date(y, m + 1, 0).getDate();
+            const hoyIso = isoLocal(new Date());
+            const prefijoMes = y + "-" + pad2(m + 1) + "-";
+
+            const porDia = new Map();
+            for (const c of calCitas) {
+                if (!c.fecha.startsWith(prefijoMes)) continue;
+                if (!porDia.has(c.fecha)) porDia.set(c.fecha, []);
+                porDia.get(c.fecha).push(c);
+            }
+
+            let html = DIAS_CORTOS.map(d => '<div class="cal-encab">' + d + '</div>').join("");
+            for (let i = 0; i < primerDia; i++) html += '<div class="cal-celda vacia"></div>';
+
+            for (let d = 1; d <= diasMes; d++) {
+                const iso = prefijoMes + pad2(d);
+                const col = (primerDia + d - 1) % 7;
+                const citasDia = (porDia.get(iso) || []).slice()
+                    .sort((a, b) => a.hora.localeCompare(b.hora));
+
+                let clases = "cal-celda";
+                if (col >= 5) clases += " cal-finde";
+                if (iso === hoyIso) clases += " hoy";
+                if (iso === calDiaSel) clases += " sel";
+
+                let chips = "";
+                citasDia.slice(0, 3).forEach(c => {
+                    const clave = (ESTADO_INFO[c.estado] || {}).clave || "";
+                    chips += '<span class="cal-chip cal-chip-' + clave + '">' + c.hora.slice(0, 5) + '</span>';
+                });
+                if (citasDia.length > 3) chips += '<span class="cal-mas">+' + (citasDia.length - 3) + '</span>';
+
+                html += '<div class="' + clases + '" data-fecha="' + iso + '">' +
+                    '<span class="cal-num">' + d + '</span>' +
+                    '<div class="cal-chips">' + chips + '</div></div>';
+            }
+
+            const total = primerDia + diasMes;
+            const cola = (7 - (total % 7)) % 7;
+            for (let i = 0; i < cola; i++) html += '<div class="cal-celda vacia"></div>';
+
+            calGrid.innerHTML = html;
+            calGrid.querySelectorAll(".cal-celda[data-fecha]").forEach(celda => {
+                celda.addEventListener("click", () => seleccionarDia(celda.dataset.fecha));
+            });
+
+            // Si el día seleccionado ya no está en este mes, se descarta.
+            if (calDiaSel && !calDiaSel.startsWith(prefijoMes)) {
+                calDiaSel = null;
+                calDia.innerHTML = "";
+            }
+            // Al abrir el mes actual, mostrar el día de hoy por defecto.
+            if (!calDiaSel && hoyIso.startsWith(prefijoMes)) {
+                seleccionarDia(hoyIso);
+            }
+        }
+
+        function seleccionarDia(iso) {
+            calDiaSel = iso;
+            calGrid.querySelectorAll(".cal-celda").forEach(c =>
+                c.classList.toggle("sel", c.dataset.fecha === iso));
+
+            const citasDia = calCitas.filter(c => c.fecha === iso)
+                .sort((a, b) => a.hora.localeCompare(b.hora));
+
+            const dia = fmtDia(iso);
+            calDia.innerHTML = '<h4 class="cal-dia-titulo">' + escapar(dia.texto) +
+                (dia.marca ? ' <span class="dia-chip">' + dia.marca + '</span>' : '') + '</h4>';
+
+            if (!citasDia.length) {
+                calDia.innerHTML += '<p class="agenda-vacia">Sin citas ese día.</p>';
+                return;
+            }
+            const cont = document.createElement("div");
+            cont.className = "agenda";
+            for (const c of citasDia) cont.appendChild(tarjetaCita(c, refrescarCalendario));
+            calDia.appendChild(cont);
+        }
+
+        document.querySelector("#calPrev").addEventListener("click", () => {
+            calRef.setMonth(calRef.getMonth() - 1);
+            renderCalendario();
+        });
+        document.querySelector("#calNext").addEventListener("click", () => {
+            calRef.setMonth(calRef.getMonth() + 1);
+            renderCalendario();
+        });
+        document.querySelector("#calHoy").addEventListener("click", () => {
+            const hoy = new Date();
+            calRef = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+            calDiaSel = null;
+            renderCalendario();
         });
 
         // ================= CUESTIONARIOS =================
